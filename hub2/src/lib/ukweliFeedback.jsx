@@ -24,6 +24,9 @@ export function UkweliFeedback({ onChange }) {
   const [status, setStatus] = useState('all')   // all | new
   const [partner, setPartner] = useState('')    // '' = all, '(direct)' = no link
   const [orgs, setOrgs] = useState({})
+  const [acting, setActing] = useState(null)     // feedback id with the "what we changed" box open
+  const [actNote, setActNote] = useState('')
+  const [reporting, setReporting] = useState('')  // progress text while the PDF is built
 
   const load = async () => {
     setErr('')
@@ -41,7 +44,7 @@ export function UkweliFeedback({ onChange }) {
 
   const partnerName = (ref) => ref ? (orgs[ref] || ref) : 'No partner link'
   const list = (rows || []).filter(r =>
-    (status === 'all' || r.status === 'new') &&
+    (status === 'all' || r.status === status) &&
     (!partner || (partner === '(direct)' ? !r.ref : r.ref === partner)))
 
   const setRead = async (r, s) => {
@@ -57,6 +60,42 @@ export function UkweliFeedback({ onChange }) {
     setRows(l => l.map(x => ids.includes(x.id) ? { ...x, status:'read' } : x)); onChange?.()
     toast(`✓ ${ids.length} marked as read`, 'green')
   }
+  // "Actioned" = the dev team changed something because of this feedback.
+  const saveAction = async (r) => {
+    const note = actNote.trim()
+    if (note.length < 3) { toast('Say briefly what you changed', 'red'); return }
+    const patch = { status:'actioned', action_note: note, actioned_at: new Date().toISOString() }
+    const { error } = await sb.from('ukweli_feedback').update(patch).eq('id', r.id)
+    if (error) { toast(/actioned|action_note/.test(error.message) ? 'Run the feedback “actioned” database update first.' : error.message, 'red'); return }
+    setRows(l => l.map(x => x.id === r.id ? { ...x, ...patch } : x)); setActing(null); setActNote(''); onChange?.()
+    toast('✓ Marked as actioned', 'green')
+  }
+
+  // Developer report (PDF) for the current period and partner filter, all statuses.
+  const downloadReport = async () => {
+    const rs = (rows || []).filter(r => !partner || (partner === '(direct)' ? !r.ref : r.ref === partner))
+    if (!rs.length) { toast('No feedback in this period', 'red'); return }
+    let themes = null, themeError = ''
+    const items = rs.filter(r => r.liked || r.confusing || r.missing)
+      .map(r => ({ id: r.id, section: SECTION_NAMES[r.tab] || r.tab, lang: r.lang, rating: r.rating, liked: r.liked, confusing: r.confusing, missing: r.missing }))
+    if (items.length) {
+      setReporting('Grouping comments into themes… (can take a minute)')
+      const { data, error } = await sb.functions.invoke('uliza-draft', { body: { mode:'feedback_themes', items } })
+      if (error) { try { const b = await error.context?.json?.(); themeError = b?.error || error.message } catch { themeError = error.message } }
+      else if (data?.error) themeError = data.error
+      else themes = data?.themes || null
+    }
+    setReporting('Building the PDF…')
+    try {
+      const { buildFeedbackReport } = await import('./feedbackReport.js')
+      await buildFeedbackReport({ rows: rs, themes, themeError, partnerName,
+        periodLabel: days ? `Last ${days} days` : 'All time',
+        partnerLabel: !partner ? 'All partners' : partner === '(direct)' ? 'No partner link' : partnerName(partner) })
+      toast(themeError ? 'Report downloaded — without themes (AI step failed)' : '✓ Report downloaded', themeError ? 'gold' : 'green')
+    } catch (e) { toast('Couldn’t build the PDF: ' + (e?.message || e), 'red') }
+    setReporting('')
+  }
+
   const remove = async (r) => {
     if (!confirm('Delete this feedback? This can’t be undone.')) return
     const { error } = await sb.from('ukweli_feedback').delete().eq('id', r.id)
@@ -93,16 +132,21 @@ export function UkweliFeedback({ onChange }) {
       <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center', marginBottom:14 }}>
         {[[7,'7 days'],[30,'30 days'],[0,'All time']].map(([d, l]) => <Chip key={d} active={days === d} color={C.sky} onClick={()=>setDays(d)}>{l}</Chip>)}
         <span style={{ width:8 }}/>
-        {[['all','All'],['new','New only']].map(([k, l]) => <Chip key={k} active={status === k} color={C.lilac} onClick={()=>setStatus(k)}>{l}</Chip>)}
+        {[['all','All'],['new','New only'],['actioned','Actioned']].map(([k, l]) => <Chip key={k} active={status === k} color={C.lilac} onClick={()=>setStatus(k)}>{l}</Chip>)}
         <select value={partner} onChange={e=>setPartner(e.target.value)} aria-label="Partner"
           style={{ fontFamily:C.sans, fontSize:12, padding:'6px 8px', borderRadius:8, border:`1px solid ${C.line}`, background:'#fff', color:C.txt }}>
           <option value="">All partners</option>
           {refs.map(r => <option key={r} value={r}>{r === '(direct)' ? 'No partner link' : partnerName(r)}</option>)}
         </select>
+        <Btn small color={C.lilac} onClick={downloadReport} disabled={!!reporting || !rows?.length}>{reporting ? 'Working…' : '📄 Download report'}</Btn>
         <Btn small ghost color={C.mint} onClick={exportCsv} disabled={!list.length}>⬇ Export CSV</Btn>
         {newCount > 0 && <Btn small ghost color={C.lilac} onClick={markAllRead}>✓ Mark {newCount} as read</Btn>}
       </div>
 
+      {reporting && <p style={{ fontFamily:C.sans, fontSize:11.5, color:C.lilac, margin:'-6px 0 12px' }}>{reporting}</p>}
+      <p style={{ fontFamily:C.sans, fontSize:10.5, color:C.mut, margin:'-6px 0 12px' }}>
+        The report covers the period and partner selected above (all statuses): summary, weekly trend, breakdowns, AI-grouped themes with suggested fixes, and what we changed.
+      </p>
       {err && <p style={{ fontFamily:C.sans, fontSize:12, color:C.coral }}>{err}</p>}
 
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(240px,1fr))', gap:10, marginBottom:14 }}>
@@ -130,7 +174,7 @@ export function UkweliFeedback({ onChange }) {
 
       {list.length === 0 && <p style={{ fontFamily:C.sans, fontSize:12, color:C.mut, fontStyle:'italic' }}>No feedback in this view yet.</p>}
       {list.map(r => (
-        <div key={r.id} style={{ background:C.card, border:`1px solid ${C.line}`, borderLeft:`3px solid ${r.status === 'new' ? C.lilac : C.line}`,
+        <div key={r.id} style={{ background:C.card, border:`1px solid ${C.line}`, borderLeft:`3px solid ${r.status === 'new' ? C.lilac : r.status === 'actioned' ? C.mint : C.line}`,
           borderRadius:12, padding:'12px 14px', marginBottom:8 }}>
           <div style={{ display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', flexWrap:'wrap' }}>
             <span style={{ fontFamily:C.sans, fontSize:11, color:C.mut }}>
@@ -142,6 +186,9 @@ export function UkweliFeedback({ onChange }) {
               {r.status === 'new'
                 ? <Btn small ghost color={C.lilac} onClick={()=>setRead(r, 'read')}>✓ Read</Btn>
                 : <Btn small ghost color={C.mut} onClick={()=>setRead(r, 'new')}>Mark new</Btn>}
+              <Btn small ghost color={C.mint} onClick={()=>{ setActing(acting === r.id ? null : r.id); setActNote(r.action_note || '') }}>
+                {r.status === 'actioned' ? '✎ Edit action' : '🛠 Actioned'}
+              </Btn>
               <Btn small ghost color={C.coral} onClick={()=>remove(r)}>🗑</Btn>
             </span>
           </div>
@@ -150,6 +197,22 @@ export function UkweliFeedback({ onChange }) {
               <b style={{ color:C.mut, fontSize:11 }}>{l}:</b> {v}
             </p>
           ))}
+          {r.status === 'actioned' && r.action_note && acting !== r.id && (
+            <p style={{ fontFamily:C.sans, fontSize:12, color:C.mint, margin:'8px 0 0', lineHeight:1.5 }}>
+              <b style={{ fontSize:11 }}>🛠 What we changed{r.actioned_at ? ` (${timeAgo(r.actioned_at)})` : ''}:</b> {r.action_note}
+            </p>
+          )}
+          {acting === r.id && (
+            <div style={{ marginTop:8 }}>
+              <textarea value={actNote} onChange={e => setActNote(e.target.value)} maxLength={500}
+                placeholder="What did we change because of this? e.g. “Fixed the Ask button on slow connections (v2.3)”"
+                style={{ width:'100%', boxSizing:'border-box', fontFamily:C.sans, fontSize:12.5, padding:'8px 10px', borderRadius:8, border:`1px solid ${C.line}`, minHeight:54, color:C.txt }}/>
+              <div style={{ display:'flex', gap:6, marginTop:6 }}>
+                <Btn small color={C.mint} onClick={()=>saveAction(r)}>✓ Save as actioned</Btn>
+                <Btn small ghost onClick={()=>setActing(null)}>Cancel</Btn>
+              </div>
+            </div>
+          )}
         </div>
       ))}
     </div>
