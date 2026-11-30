@@ -1069,6 +1069,16 @@ function LatestDesk() {
   )
 }
 
+// Split a message into its separate questions: one per "?" or line, list numbering removed.
+// (Same rule the uliza-draft function uses, so the ticks match what the AI is told.)
+function splitQuestionParts(text) {
+  const parts = String(text || '').replace(/\r/g, '')
+    .split(/(?<=\?)\s+|\n+/)
+    .map(s => s.replace(/^\s*(?:\(?\d+[.):]|\(?[a-e][.)]|[-•*])\s*/i, '').trim())
+    .filter(s => s.length > 3)
+  return parts.length > 1 ? parts.slice(0, 10) : []
+}
+
 // ── Uliza desk — answer the youth PWA's anonymous questions ──────────────────
 // Drafts are kept per question (localStorage) so an answer in progress survives
 // switching desks, reloading or closing the app; the question you were last
@@ -1081,6 +1091,9 @@ function UlizaDesk({ session, onChange }) {
   const [prevDraft, setPrevDraft] = usePersisted('uliza.prevDraft', {})  // your text before an AI (re)draft replaced it
   const [busy, setBusy] = useState(null)
   const [drafting, setDrafting] = useState(null)
+  const [fixing, setFixing] = useState(null)        // question id with the "Not complete?" panel open
+  const [fixTicks, setFixTicks] = useState({})      // part index → ticked as missing
+  const [fixNote, setFixNote] = useState('')
   const [photos, setPhotos] = useState({})          // id → short-lived signed URL (private bucket)
   const [showPublished, setShowPublished] = usePersisted('uliza.showPublished', false)
 
@@ -1118,9 +1131,13 @@ function UlizaDesk({ session, onChange }) {
   const edit = (id, text) => { setAnswers(a => ({ ...a, [id]: text })); setFocus(id) }
 
   // AI proposes a draft; a human reviews/edits it in the box before publishing.
-  const draft = async (q) => {
+  // fix = { missing:[…], instruction } → send the current draft back so the AI
+  // rewrites it to answer every part of the question.
+  const draft = async (q, fix) => {
     setDrafting(q.id); setFocus(q.id)
-    const { data, error } = await sb.functions.invoke('uliza-draft', { body: { question: q.question, language: q.language || 'en' } })
+    const body = { question: q.question, language: q.language || 'en' }
+    if (fix) Object.assign(body, { previous_draft: answers[q.id] || '', missing: fix.missing, instruction: fix.instruction })
+    const { data, error } = await sb.functions.invoke('uliza-draft', { body })
     // supabase-js hides the function's own error message behind a generic
     // "non-2xx status" — dig it out so the toast says what actually went wrong.
     let msg = data?.error || ''
@@ -1133,7 +1150,8 @@ function UlizaDesk({ session, onChange }) {
       if (mine && !aiDrafted[q.id]) setPrevDraft(p => ({ ...p, [q.id]: answers[q.id] }))   // keep your own words
       setAnswers(a => ({ ...a, [q.id]: data.draft }))
       setAiDrafted(m => ({ ...m, [q.id]: true }))
-      toast('✨ AI draft ready — check it answers the actual question, then edit before publishing', 'gold')
+      toast(fix ? '✨ Redrafted to cover every part — check each one is answered' : '✨ AI draft ready — check it answers the actual question, then edit before publishing', 'gold')
+      if (fix) { setFixing(null); setFixTicks({}); setFixNote('') }
     }
     setDrafting(null)
   }
@@ -1212,6 +1230,11 @@ function UlizaDesk({ session, onChange }) {
               {busy===q.id ? 'Publishing…' : (q.keep_private ? '✓ Send answer' : '✓ Publish answer')}
             </Btn>
             <Btn small ghost onClick={()=>hide(q)}>Hide</Btn>
+            {hasDraft && (
+              <Btn small ghost color={C.coral} onClick={()=>{ setFixing(fixing === q.id ? null : q.id); setFixTicks({}); setFixNote('') }}>
+                ⚠ Not complete?
+              </Btn>
+            )}
             <Btn small ghost color={C.sky} onClick={()=>addToMailbag(q)}>📨 Mailbag</Btn>
             {prevDraft[q.id] && (
               <Btn small ghost onClick={()=>{ setAnswers(a => ({ ...a, [q.id]: prevDraft[q.id] })); setAiDrafted(m => { const n = { ...m }; delete n[q.id]; return n }); setPrevDraft(p => { const n = { ...p }; delete n[q.id]; return n }) }}>
@@ -1219,6 +1242,42 @@ function UlizaDesk({ session, onChange }) {
               </Btn>
             )}
           </div>
+          {fixing === q.id && (() => {
+            const parts = splitQuestionParts(q.question)
+            const send = () => {
+              const missing = parts.filter((_, i) => fixTicks[i])
+              if (!missing.length && !fixNote.trim() && parts.length) { toast('Tick the questions it missed, or say what’s missing', 'red'); return }
+              draft(q, { missing, instruction: fixNote.trim() || (parts.length ? '' : 'Answer every part of what was asked.') })
+            }
+            return (
+              <div style={{ background:'#FFF4EF', border:`1px solid ${C.coral}44`, borderRadius:10, padding:12, marginTop:8 }}>
+                <p style={{ fontFamily:C.sans, fontSize:12.5, fontWeight:800, color:C.txt, margin:'0 0 2px' }}>Ask the AI to answer everything</p>
+                <p style={{ fontFamily:C.sans, fontSize:10.5, color:C.mut, margin:'0 0 8px', lineHeight:1.5 }}>
+                  The AI rewrites the draft in the box, keeping what was right. Your current text is kept so you can restore it.
+                </p>
+                {parts.length > 0 ? (<>
+                  <p style={{ fontFamily:C.sans, fontSize:11, fontWeight:800, color:C.mut, margin:'0 0 6px' }}>
+                    This message asks {parts.length} things. Tick the ones the draft missed or answered badly:
+                  </p>
+                  {parts.map((p, i) => (
+                    <label key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', fontFamily:C.sans, fontSize:12.5, color:C.txt, margin:'0 0 6px', cursor:'pointer', lineHeight:1.45 }}>
+                      <input type="checkbox" checked={!!fixTicks[i]} onChange={e => setFixTicks(t => ({ ...t, [i]: e.target.checked }))} style={{ marginTop:3, width:16, height:16, flex:'0 0 auto' }}/>
+                      <span><strong>{i + 1}.</strong> {p}</span>
+                    </label>
+                  ))}
+                </>) : (
+                  <p style={{ fontFamily:C.sans, fontSize:11, color:C.mut, margin:'0 0 6px' }}>Say what the draft left out.</p>
+                )}
+                <textarea style={{ ...inputStyle, minHeight:46, background:'#fff' }} value={fixNote} onChange={e => setFixNote(e.target.value)}
+                  placeholder="Optional — e.g. “It skipped where to get the implant for free in Homa Bay.”"/>
+                <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                  <Btn small color={C.coral} onClick={send} disabled={drafting === q.id}>{drafting === q.id ? 'Redrafting…' : '✨ Redraft — answer all'}</Btn>
+                  {parts.length > 0 && <Btn small ghost onClick={() => setFixTicks(Object.fromEntries(parts.map((_, i) => [i, true])))}>Tick all</Btn>}
+                  <Btn small ghost onClick={() => setFixing(null)}>Cancel</Btn>
+                </div>
+              </div>
+            )
+          })()}
         </div>
       )})}
 
