@@ -111,6 +111,51 @@ async function draftLatest(body: any) {
   return json({ error: lastErr || "No draft returned" }, 502)
 }
 
+// ── Feedback report helper: group youth feedback into themes for developers ──
+// Input: { items: [{ id, section, lang, rating, liked, confusing, missing }] }
+// Output: themes that reference item ids, so the report quotes the young
+// people's real words rather than AI paraphrases.
+const FEEDBACK_SYSTEM = `You help the developers of UkweliSRHR, an anonymous Kenyan youth (15–24) SRHR app (sections: Uliza = ask a question, Myth-busters, Trending, Learn, Hebu Fika = find a clinic), make sense of in-app feedback. Comments may be in English, Kiswahili or Sheng.
+
+Group the comments into themes, separately for three fields: "confusing" (what was confusing or didn't work), "missing" (what they want added) and "liked". Rules:
+- A theme is a specific, actionable issue a developer or content editor could act on (e.g. "Ask button does nothing on slow connections", "Wants answers in Sheng"), not a vague category.
+- Every non-empty comment in a field belongs to exactly one theme of that field. Use a theme "Other / unclear" for leftovers.
+- Order themes by number of comments, largest first. At most 8 themes per field.
+- For "confusing" and "missing", give a short developer-facing "fix": the likely cause and a concrete next step (UI, content, bug, performance, language). Say "needs investigation" if you can't tell. Give "type": one of bug, ux, content, language, performance, feature, other.
+- Never invent comments. Refer to comments only by their id.
+
+Return ONLY JSON: {"confusing":[{"theme":"","type":"","fix":"","ids":[1,2]}],"missing":[...same shape...],"liked":[{"theme":"","ids":[]}],"summary":"2–3 sentences for the dev team: the most important things to fix or build next"}`
+
+async function feedbackThemes(body: any) {
+  const items = (Array.isArray(body?.items) ? body.items : []).slice(0, 600).map((x: any) => ({
+    id: Number(x.id), section: String(x.section || "").slice(0, 20), lang: String(x.lang || "").slice(0, 8),
+    rating: x.rating ?? null,
+    liked: String(x.liked || "").slice(0, 500), confusing: String(x.confusing || "").slice(0, 500), missing: String(x.missing || "").slice(0, 500),
+  })).filter((x: any) => x.liked || x.confusing || x.missing)
+  if (!items.length) return json({ themes: { confusing: [], missing: [], liked: [], summary: "" } })
+  const models = [Deno.env.get("ULIZA_MODEL"), "claude-opus-5-5", "claude-sonnet-5-5"].filter(Boolean) as string[]
+  let lastErr = ""
+  for (const model of [...new Set(models)]) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model, max_tokens: 8000, system: FEEDBACK_SYSTEM,
+        messages: [{ role: "user", content: `Feedback comments (JSON):\n${JSON.stringify(items)}` }] }),
+    })
+    const data = await res.json().catch(() => ({}))
+    const text = (data?.content?.filter((b: any) => b.type === "text").map((b: any) => b.text).join("") || "").trim()
+    if (res.ok && text && data?.stop_reason !== "max_tokens") {
+      const m = text.match(/\{[\s\S]*\}/)
+      try { return json({ themes: JSON.parse(m ? m[0] : text), model }) }
+      catch { lastErr = `${model}: could not read the AI's themes as JSON`; console.error("uliza-draft:", lastErr); continue }
+    }
+    lastErr = `${model}: ${data?.error?.message || (data?.stop_reason === "max_tokens" ? "ran out of room" : `Anthropic HTTP ${res.status}`)}`
+    console.error(`uliza-draft: feedback themes — ${lastErr}`)
+    if (![400, 404, 529].includes(res.status) && res.ok === false) break
+  }
+  return json({ error: lastErr || "No themes returned" }, 502)
+}
+
 // "Is P2 safe? Where do I get it?" → ["Is P2 safe?", "Where do I get it?"]
 // Splits on "?" and line breaks, dropping list numbering like "1." or "a)".
 function splitParts(text: string): string[] {
@@ -128,6 +173,7 @@ serve(async (req) => {
     if (!ANTHROPIC_KEY) { console.error("uliza-draft: ANTHROPIC_API_KEY secret is not set"); return json({ error: "ANTHROPIC_API_KEY not set" }, 500) }
     const body = await req.json().catch(() => ({}))
     if (body?.mode === "latest") return await draftLatest(body)
+    if (body?.mode === "feedback_themes") return await feedbackThemes(body)
     const question = String(body?.question || "").trim()
     const language = String(body?.language || "en").trim()
     if (!question) return json({ error: "no question" }, 400)
