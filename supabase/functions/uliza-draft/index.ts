@@ -53,6 +53,7 @@ Answer THE question that was asked:
 - Open with the direct answer to their exact question in the first sentence or two. Do not open with praise ("Great question"), a restatement of the question, or a generic introduction.
 - Address the specific details they gave (age, method, timing, symptom, situation). Do not drift into a general lecture on the topic.
 - If the question is unclear or could mean two things, answer the most likely meaning and briefly cover the other.
+- If they asked more than one thing, answer EVERY part, in the order asked, giving each its own short paragraph. Never skip a part or fold it away, even a small or awkward one.
 - If it needs a clinical exam, test or diagnosis, say exactly what kind of visit or test and why — once, not as a refrain.
 
 Accuracy and safety:
@@ -64,7 +65,7 @@ Voice:
 - Plain, warm, correct grammar. Short sentences. Say "you". Sound like a real person from Kenya, not a pamphlet or a chatbot.
 - No shaming, moralising, or assumptions about the asker's gender, relationship or choices.
 - Avoid filler and AI-sounding phrases ("It's important to note", "Remember that", "In conclusion", "navigate", "journey", "empower").
-- 80–170 words. Plain text only: no markdown, headings, bullet lists or emojis. A few short paragraphs.
+- 80–170 words for a single question; for several questions, up to about 90 words per part. Plain text only: no markdown, headings, bullet lists or emojis. A few short paragraphs.
 - Never invent personal details or address the asker by name.
 
 This is a DRAFT a human professional will check and edit before it is published. Write only the answer text.`
@@ -93,7 +94,7 @@ async function draftLatest(body: any) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: 1200, system: LATEST_SYSTEM + langLine,
+      body: JSON.stringify({ model, max_tokens: 4000, system: LATEST_SYSTEM + langLine,
         messages: [{ role: "user", content: `Editor's notes / source text:\n"""\n${notes}\n"""` }] }),
     })
     const data = await res.json().catch(() => ({}))
@@ -108,6 +109,16 @@ async function draftLatest(body: any) {
     if (![400, 404, 529].includes(res.status)) break
   }
   return json({ error: lastErr || "No draft returned" }, 502)
+}
+
+// "Is P2 safe? Where do I get it?" → ["Is P2 safe?", "Where do I get it?"]
+// Splits on "?" and line breaks, dropping list numbering like "1." or "a)".
+function splitParts(text: string): string[] {
+  const parts = String(text || "").replace(/\r/g, "")
+    .split(/(?<=\?)\s+|\n+/)
+    .map((s) => s.replace(/^\s*(?:\(?\d+[.):]|\(?[a-e][.)]|[-•*])\s*/i, "").trim())
+    .filter((s) => s.length > 3)
+  return parts.length > 1 ? parts.slice(0, 10) : []
 }
 
 serve(async (req) => {
@@ -126,6 +137,22 @@ serve(async (req) => {
       sheng: "The asker used the Sheng version of the app, so write the whole answer in Sheng.\n" + SHENG_RULES,
     }
     const langLine = LANG_LINE[language] ? `\n\n${LANG_LINE[language]}` : ""
+    // Several questions in one message: list them so the AI can't drop one.
+    const parts = splitParts(question)
+    const partsLine = parts.length
+      ? `\n\nThis message contains ${parts.length} separate questions. Answer all ${parts.length}, in this order:\n${parts.map((p, i) => `${i + 1}. ${p}`).join("\n")}`
+      : ""
+    // The admin sent an incomplete AI draft back: rewrite it to cover everything.
+    const previous = String(body?.previous_draft || "").trim().slice(0, 6000)
+    const missing = (Array.isArray(body?.missing) ? body.missing : [])
+      .map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 10)
+    const instruction = String(body?.instruction || "").trim().slice(0, 1000)
+    const fixLine = previous
+      ? `\n\nThe reviewing health professional rejected this earlier draft because it does not fully answer the question:\n<earlier_draft>\n${previous}\n</earlier_draft>\n`
+        + (missing.length ? `It left out, or did not properly answer:\n${missing.map((m: string) => `- ${m}`).join("\n")}\n` : "")
+        + (instruction ? `Reviewer's note: ${instruction}\n` : "")
+        + `Write a complete new answer that answers EVERY part of the question, especially those. Keep whatever in the earlier draft was correct and useful.`
+      : ""
     // Try the configured model, then fall back, so a retired or unavailable
     // model id never silently breaks drafting. Override with ULIZA_MODEL.
     const models = [Deno.env.get("ULIZA_MODEL"), "claude-opus-5-5", "claude-sonnet-5-5"].filter(Boolean) as string[]
@@ -135,12 +162,17 @@ serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
-          model, max_tokens: 700, system: SYSTEM,
-          messages: [{ role: "user", content: `The young person asked:\n"""\n${question}\n"""${langLine}` }],
+          model, max_tokens: 4000, system: SYSTEM,   // headroom: newer models spend part of this on reasoning
+          messages: [{ role: "user", content: `The young person asked:\n"""\n${question}\n"""${partsLine}${fixLine}${langLine}` }],
         }),
       })
       const data = await res.json().catch(() => ({}))
-      const draft = (data?.content?.find((b: any) => b.type === "text")?.text || "").trim()
+      const draft = (data?.content?.filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n\n") || "").trim()
+      // Never hand back a draft that was cut off mid-sentence.
+      if (res.ok && draft && data?.stop_reason === "max_tokens") {
+        console.error(`uliza-draft: ${model} hit max_tokens — draft cut off`)
+        return json({ error: "the AI ran out of room and the draft was cut off — press Redraft" }, 502)
+      }
       if (res.ok && draft) { console.log(`uliza-draft: ok via ${model}`); return json({ draft, model }) }
       lastErr = `${model}: ${data?.error?.message || `Anthropic HTTP ${res.status}`}`
       console.error(`uliza-draft: Anthropic ${res.status} — ${lastErr}`)
