@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-12-01T13:35:00Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-01 ~13:33 EAT (scheduled DAILY 13:30 EAT). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+ "target_table": "public.radar_items",
+ "folder_note": "Sweep captured 55 renderable posts (coarse large-step descent under-rendered at ~22-31 due to virtualization and one big scroll jump; two fine top-to-bottom passes at 400px then ~360-380px steps settled firmly at 55, spinner gone, scrollHeight settled ~26397, bottom reached and re-confirmed on a third descent with no growth). Live dedupe against radar_items via the public anon key (paginated by Range header): 41 live X-platform items, all with status ids (1042 unique radar urls across platforms). Of the 55 captured ids, all but a handful are already in the live X set; the remainder were checked against every prior pending_supplement file (scripts/ + outbox/, 56 distinct ids). Exactly 1 net-new id present in neither radar_items nor any prior pending file: 2127417213191606290 (@AfUncensored). That one is an on-theme, non-sensitive GBV-accountability journalism promo and is the sole auto-insert candidate. ZERO held (SENSITIVE) candidates this run. ZERO ukweli candidates. ZERO new skips.",
+ "candidates": [
+  {
+   "source_name": "@AfUncensored",
+   "title": "Africa Uncensored 16 Days of Activism feature: \"Did Kenya Keep Its 12 Promises To End GBV?\"",
+   "snippet": "Africa Uncensored (@AfUncensored), a Kenyan investigative-journalism outlet, promoted a 16 Days of Activism feature asking \"Did Kenya Keep Its 12 Promises To End GBV?\" — an accountability check on the government's commitments to end gender-based violence (promo graphic fronted by Marilyn Muthoni Kamuru, aired on Future Uncensored). This is SRHR/GBV accountability journalism, not a false health claim.",
+   "url": "https://x.com/AfUncensored/status/2127417213191606290",
+   "platform": "x",
+   "published_at": "2026-11-30T14:59:23Z",
+   "srhr_relevance": 7,
+   "harm_score": 0,
+   "sentiment": "neutral",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Net-new to the live radar_items X set (41 ids) and to every prior pending_supplement file (scripts/ + outbox/, 56 distinct ids). On-theme: gender-based-violence accountability sits within the SRHR umbrella; the post frames a journalistic question about whether Kenya kept its 12 GBV promises, tied to the 16 Days of Activism campaign. Produced by Africa Uncensored, an established investigative-journalism outlet — credible, pro-accountability provenance. NOT disinformation (is_disinfo=false, harm_score=0): accountability journalism, not a myth or false claim. sentiment=neutral (an informational/accountability question, not alarming and not a positive-outcome claim). typology=none (not contraceptive_myth, fertility_abortion, anti_cse, or faith_healing); srhr_relevance=7. NOT sensitive: no minor is named or depicted as a victim, no identifiable victim, and no unproven allegation against a named person — Marilyn Muthoni Kamuru appears only as the feature's named presenter/commentator on the promo graphic, not as victim or accused; the subject is government policy accountability. Full tweet text read from the status page (short caption with a media graphic, no truncation; published_at from the status time element). Auto-insert."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}
