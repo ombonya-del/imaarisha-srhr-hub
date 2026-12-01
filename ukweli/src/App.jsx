@@ -5,6 +5,7 @@ import { useLang, LANGS } from './lib/i18n'
 import { LEARN } from './lib/learn'
 import { KENYA_COUNTIES, FACILITY_TYPES, FACILITIES_FALLBACK, ATTRIBUTES } from './lib/fika'
 import { cleanPhoto, uploadPhoto, speechSupported, startDictation } from './lib/photo'
+import { recordingSupported, startRecording, uploadVoice, fmtSecs, VOICE_MAX_SEC } from './lib/voice'
 import { useHashRoute, useSessionState, clearSessionDrafts, useScrollToItem, newQuestionCode, normCode, prettyCode, loadSavedCodes, saveCode, forgetSavedCodes } from './lib/persist'
 import { notifyWhenAnswered, pushSupported } from './lib/push'
 import KenyaMap from './KenyaMap'
@@ -598,6 +599,15 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
   const [listening, setListening] = useState(false)
   const stopRef = useRef(null)
   const canSpeak = speechSupported()
+  // Real voice notes (recorded audio, transcribed on the server)
+  const canRecord = recordingSupported()
+  const [voice, setVoice] = useState(null)        // { blob, url, seconds } — never persisted
+  const [recording, setRecording] = useState(false)
+  const [recSecs, setRecSecs] = useState(0)
+  const [voiceErr, setVoiceErr] = useState('')
+  const [voiceUse, setVoiceUse] = useState('answer_only')   // 'answer_only' | 'podcast'
+  const [voiceAge, setVoiceAge] = useState('')              // 'adult' | 'read'
+  const recStopRef = useRef(null)
 
   const pickPhoto = async (file) => {
     setPhotoErr('')
@@ -616,6 +626,28 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
   }
   useEffect(() => () => stopRef.current?.(), [])
 
+  const dropVoice = () => {
+    setVoice(v => { if (v) URL.revokeObjectURL(v.url); return null })
+    setVoiceUse('answer_only'); setVoiceAge('')
+  }
+  const toggleRecord = async () => {
+    if (recording) { recStopRef.current?.(); return }
+    setVoiceErr(''); if (err) setErr('')
+    try {
+      recStopRef.current = await startRecording({
+        onTick: setRecSecs,
+        onDone: (v) => {
+          setRecording(false); recStopRef.current = null
+          if (!v) { setVoiceErr(tr('rec_error')); return }
+          setVoice(prev => { if (prev) URL.revokeObjectURL(prev.url); return v })
+        },
+      })
+      setRecSecs(0); setRecording(true)
+    } catch (e) { setVoiceErr(tr(e?.message === 'denied' ? 'rec_denied' : 'rec_error')) }
+  }
+  useEffect(() => () => recStopRef.current?.(), [])
+  const voiceConsent = voiceUse === 'answer_only' ? 'answer_only' : (voiceAge === 'adult' ? 'podcast_voice' : 'podcast_read')
+
   useEffect(() => {
     // Feed respects the chosen language: Sheng shows Sheng Q&A, SWA shows SWA, EN shows EN.
     sb.from('uliza_questions').select('id,question,answer,answered_by,answered_at').eq('status','answered').eq('language', lang)
@@ -623,7 +655,7 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
   }, [lang])
   useEffect(() => { try { localStorage.setItem('ukweli_remember', remember ? '1' : '0') } catch {} }, [remember])
 
-  const tooShort = q.trim().length < 8
+  const tooShort = q.trim().length < 8 && !voice
 
   const doSubmit = async () => {
     setQueued(false); setBusy(true); setErr('')
@@ -633,19 +665,26 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
       try { photo_path = await uploadPhoto(sb, photo.blob) }
       catch { setBusy(false); setErr(tr('photo_error')); return }
     }
+    let voiceFields = {}
+    if (voice) {
+      try { voiceFields = { voice_path: await uploadVoice(sb, voice.blob), voice_seconds: voice.seconds, voice_consent: voiceConsent } }
+      catch { setBusy(false); setErr(tr('rec_upload_error')); return }
+    }
     const { error } = await tsInsert(sb, 'uliza_questions',
-      { question: q.trim(), language: lang, keep_private: !!keepPrivate, ticket: code, ...(photo_path ? { photo_path } : {}) }, tsToken)
+      { question: q.trim(), language: lang, keep_private: !!keepPrivate, ticket: code, ...(photo_path ? { photo_path } : {}), ...voiceFields }, tsToken)
     setBusy(false)
     resetTurnstile(); setTsToken('')
     if (error) { setErr(error.message && !/verification/i.test(error.message) ? error.message : tr('ask_error')); return }
     if (remember) setSavedCount(saveCode(code).length)
     track('ask', { tab: 'ask' })
-    setSentCode(code); setQ(''); dropPhoto()
+    setSentCode(code); setQ(''); dropPhoto(); dropVoice()
   }
   // Pressing Ask before the (invisible) security check finishes queues the send.
   const submit = () => {
     if (busy) return
+    if (recording) { setErr(tr('rec_finish_first')); return }
     if (tooShort) { setErr(tr('ask_min')); return }
+    if (voice && voiceUse === 'podcast' && !voiceAge) { setErr(tr('voice_age_pick')); return }
     setErr('')
     if (!tsToken) { setQueued(true); return }
     doSubmit()
@@ -713,18 +752,23 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
                 </label>
               ))}
             </fieldset>
-            <button onClick={submit} disabled={busy} className="uk-press"
+            <button onClick={submit} disabled={busy || recording} className="uk-press"
               style={{ marginTop:12, width:'100%', fontFamily:Y.disp, fontSize:16, fontWeight:700, padding:'15px 0',
                 borderRadius:14, border:'none', cursor: busy ? 'wait' : 'pointer', color:Y.on,
                 background:Y.green, boxShadow:'0 6px 16px rgba(63,224,160,0.28)', opacity: tooShort ? 0.6 : 1 }}>
-              {busy ? tr('ask_sending') : tr('ask_send')}
+              {busy ? (voice ? tr('ask_sending_voice') : tr('ask_sending')) : tr('ask_send')}
             </button>
             <div aria-live="polite" style={{ minHeight:18 }}>
               {queued && !err && <p style={{ fontFamily:Y.sans, fontSize:12, color:Y.gold, margin:'8px 0 0', textAlign:'center', fontWeight:600 }}>{tr('ask_wait')}</p>}
               {err && <p role="alert" style={{ fontFamily:Y.sans, fontSize:12.5, color:Y.coral, margin:'8px 0 0', textAlign:'center', fontWeight:600, lineHeight:1.5 }}>{err}</p>}
             </div>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:8 }}>
-              {canSpeak && (
+              {canRecord ? (
+                <button type="button" onClick={toggleRecord} className="uk-press" aria-pressed={recording}
+                  style={{ ...ghostBtn, color: recording ? Y.coral : Y.txt, borderColor: recording ? Y.coral : Y.line, fontWeight: recording ? 700 : undefined }}>
+                  <Icon name="mic" size={16}/> {recording ? `${tr('rec_stop')} · ${fmtSecs(recSecs)} / ${fmtSecs(VOICE_MAX_SEC)}` : (voice ? tr('rec_again') : tr('rec_start'))}
+                </button>
+              ) : canSpeak && (
                 <button type="button" onClick={toggleMic} className="uk-press" aria-pressed={listening}
                   style={{ ...ghostBtn, color: listening ? Y.coral : Y.txt, borderColor: listening ? Y.coral : Y.line }}>
                   <Icon name="mic" size={16}/> {listening ? tr('voice_stop') : tr('voice_start')}
@@ -737,9 +781,43 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
               </label>
             </div>
             {listening && <p style={{ fontFamily:Y.sans, fontSize:11.5, color:Y.coral, margin:'6px 2px 0', fontWeight:600 }}>{tr('voice_listening')}</p>}
+            {recording && <p aria-live="polite" style={{ fontFamily:Y.sans, fontSize:11.5, color:Y.coral, margin:'6px 2px 0', fontWeight:600 }}>● {tr('rec_recording')}</p>}
             <p style={{ fontFamily:Y.sans, fontSize:11.5, color:Y.mut, margin:'6px 2px 0', lineHeight:1.5 }}>
-              {canSpeak ? tr('voice_note') : tr('ask_voice_tip')}
+              {canRecord ? tr('rec_note') : canSpeak ? tr('voice_note') : tr('ask_voice_tip')}
             </p>
+            {voiceErr && <p role="alert" style={{ fontFamily:Y.sans, fontSize:12, color:Y.coral, margin:'6px 2px 0' }}>{voiceErr}</p>}
+            {voice && !recording && (
+              <div style={{ marginTop:10, padding:12, borderRadius:12, border:`1px solid ${Y.line}`, background:Y.bg }}>
+                <p style={{ fontFamily:Y.disp, fontSize:13, fontWeight:700, color:Y.green, margin:'0 0 8px' }}>
+                  <Icon name="mic" size={14} style={{ marginRight:6 }}/>{tr('rec_ready')} · {fmtSecs(voice.seconds)}
+                </p>
+                <audio controls src={voice.url} preload="metadata" style={{ width:'100%', height:40 }}/>
+                <p style={{ fontFamily:Y.sans, fontSize:12, color:Y.txt, margin:'8px 0 0', lineHeight:1.5 }}>{tr('rec_rules')}</p>
+                <button type="button" onClick={dropVoice} style={{ background:'none', border:'none', padding:0, marginTop:6,
+                  color:Y.coral, fontFamily:Y.sans, fontSize:12, fontWeight:700, cursor:'pointer' }}>{tr('rec_remove')}</button>
+                <fieldset style={{ border:'none', margin:'12px 0 0', padding:'10px 0 0', borderTop:`1px solid ${Y.line}` }}>
+                  <legend style={{ fontFamily:Y.disp, fontSize:12.5, fontWeight:700, color:Y.txt, padding:0, marginBottom:4 }}>{tr('voice_use_legend')}</legend>
+                  {[['answer_only', tr('voice_use_answer')], ['podcast', tr('voice_use_podcast')]].map(([val, label]) => (
+                    <label key={val} style={{ display:'flex', gap:9, alignItems:'flex-start', fontFamily:Y.sans, fontSize:12.5, color:Y.txt, padding:'5px 0', cursor:'pointer', lineHeight:1.45 }}>
+                      <input type="radio" name="uk-voice-use" checked={voiceUse === val} onChange={()=>{ setVoiceUse(val); if (val === 'answer_only') setVoiceAge('') }}
+                        style={{ accentColor:Y.green, width:17, height:17, margin:'1px 0 0', flexShrink:0 }}/>
+                      {label}
+                    </label>
+                  ))}
+                  {voiceUse === 'podcast' && (
+                    <div style={{ margin:'4px 0 0 26px' }}>
+                      {[['adult', tr('voice_age_adult')], ['read', tr('voice_age_read')]].map(([val, label]) => (
+                        <label key={val} style={{ display:'flex', gap:9, alignItems:'flex-start', fontFamily:Y.sans, fontSize:12.5, color:Y.txt, padding:'5px 0', cursor:'pointer', lineHeight:1.45 }}>
+                          <input type="radio" name="uk-voice-age" checked={voiceAge === val} onChange={()=>{ setVoiceAge(val); if (err) setErr('') }}
+                            style={{ accentColor:Y.green, width:17, height:17, margin:'1px 0 0', flexShrink:0 }}/>
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </fieldset>
+              </div>
+            )}
             {photo && (
               <div style={{ display:'flex', gap:12, alignItems:'flex-start', marginTop:10, padding:10, borderRadius:12,
                 border:`1px solid ${Y.line}`, background:Y.bg }}>

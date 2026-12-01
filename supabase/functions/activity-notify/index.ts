@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
     const lang = LANG_NAME[String(rec.language || 'en')] || String(rec.language || 'en')
     const priv = (rec.keep_private ? ' · 🔒 asker wants the answer kept private' : '')
       + (rec.photo_path ? ' · 📷 includes a photo (view it in the Uliza desk)' : '')
+      + (rec.voice_path ? ' · 🎙 sent as a voice note (listen in the Uliza desk)' : '')
     desc = `“${String(rec.question || '').slice(0, 400)}” — asked in ${lang}${priv}`
     subject = `💬 New UkweliSRHR question waiting for an answer`
     link = ULIZA_DESK_URL; linkLabel = 'Answer it in the Uliza desk →'
