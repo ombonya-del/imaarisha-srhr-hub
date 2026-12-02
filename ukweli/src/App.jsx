@@ -183,6 +183,18 @@ function Icon({ name, size = 18, color = 'currentColor', style }) {
 }
 const ghostBtn = { display:'inline-flex', alignItems:'center', gap:7, fontFamily:Y.disp, fontSize:13, fontWeight:600,
   padding:'8px 12px', borderRadius:12, border:`1px solid ${Y.line}`, background:'transparent', color:Y.txt, cursor:'pointer' }
+// Ask-form attachment buttons: neutral pill, bold solid-colour icon (option C, Dec 2026).
+// Mic is always the app's red (coral); photo follows each theme's secondary (teal slot).
+const pillBtn = { display:'inline-flex', alignItems:'center', gap:9, fontFamily:Y.disp, fontSize:13.5, fontWeight:700,
+  padding:'5px 14px 5px 5px', borderRadius:999, border:`1px solid ${Y.line}`, background:Y.card2, color:Y.txt, cursor:'pointer', minHeight:44 }
+function IconDot({ name, color, live }) {
+  return (
+    <span aria-hidden="true" className={live ? 'uk-pulse' : undefined} style={{ width:34, height:34, borderRadius:'50%', background:color,
+      color:Y.on, display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+      <Icon name={name} size={17}/>
+    </span>
+  )
+}
 const MYTH_COLORS = [Y.coral, Y.green, Y.teal, Y.gold]
 const navLabel = (tr, id) => tr(id === 'ask' ? 'ask_anon' : id === 'fika' ? 'fika_nav' : id)
 
@@ -741,41 +753,21 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
                   fontFamily:Y.sans, fontSize:15.5, outline:'none', lineHeight:1.5, boxShadow:'0 2px 12px rgba(63,224,160,0.12)' }}/>
               <AskNudge q={q} lang={lang} tr={tr} answered={answered} isDesktop={isDesktop}/>
             </div>
-            <fieldset style={{ border:'none', margin:'14px 0 2px', padding:0 }}>
-              <legend style={{ fontFamily:Y.disp, fontSize:12, fontWeight:600, color:Y.txt, marginBottom:6, padding:0 }}>{tr('ask_visibility')}</legend>
-              {[[false, tr('ask_share_public')], [true, tr('ask_keep_private')]].map(([val, label]) => (
-                <label key={String(val)} style={{ display:'flex', gap:9, alignItems:'center', fontFamily:Y.sans, fontSize:13,
-                  color:Y.txt, padding:'6px 0', cursor:'pointer' }}>
-                  <input type="radio" name="uk-vis" checked={!!keepPrivate === val} onChange={()=>setKeepPrivate(val)}
-                    style={{ accentColor:Y.green, width:17, height:17, margin:0 }}/>
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-            <button onClick={submit} disabled={busy || recording} className="uk-press"
-              style={{ marginTop:12, width:'100%', fontFamily:Y.disp, fontSize:16, fontWeight:700, padding:'15px 0',
-                borderRadius:14, border:'none', cursor: busy ? 'wait' : 'pointer', color:Y.on,
-                background:Y.green, boxShadow:'0 6px 16px rgba(63,224,160,0.28)', opacity: tooShort ? 0.6 : 1 }}>
-              {busy ? (voice ? tr('ask_sending_voice') : tr('ask_sending')) : tr('ask_send')}
-            </button>
-            <div aria-live="polite" style={{ minHeight:18 }}>
-              {queued && !err && <p style={{ fontFamily:Y.sans, fontSize:12, color:Y.gold, margin:'8px 0 0', textAlign:'center', fontWeight:600 }}>{tr('ask_wait')}</p>}
-              {err && <p role="alert" style={{ fontFamily:Y.sans, fontSize:12.5, color:Y.coral, margin:'8px 0 0', textAlign:'center', fontWeight:600, lineHeight:1.5 }}>{err}</p>}
-            </div>
-            <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:8 }}>
+            <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:12 }}>
               {canRecord ? (
                 <button type="button" onClick={toggleRecord} className="uk-press" aria-pressed={recording}
-                  style={{ ...ghostBtn, color: recording ? Y.coral : Y.txt, borderColor: recording ? Y.coral : Y.line, fontWeight: recording ? 700 : undefined }}>
-                  <Icon name="mic" size={16}/> {recording ? `${tr('rec_stop')} · ${fmtSecs(recSecs)} / ${fmtSecs(VOICE_MAX_SEC)}` : (voice ? tr('rec_again') : tr('rec_start'))}
+                  style={{ ...pillBtn, color: recording ? Y.coral : Y.txt, borderColor: recording ? Y.coral : Y.line, fontWeight: recording ? 800 : 700 }}>
+                  <IconDot name="mic" color={Y.coral} live={recording}/>
+                  {recording ? `${tr('rec_stop')} · ${fmtSecs(recSecs)} / ${fmtSecs(VOICE_MAX_SEC)}` : (voice ? tr('rec_again') : tr('rec_start'))}
                 </button>
               ) : canSpeak && (
                 <button type="button" onClick={toggleMic} className="uk-press" aria-pressed={listening}
-                  style={{ ...ghostBtn, color: listening ? Y.coral : Y.txt, borderColor: listening ? Y.coral : Y.line }}>
-                  <Icon name="mic" size={16}/> {listening ? tr('voice_stop') : tr('voice_start')}
+                  style={{ ...pillBtn, color: listening ? Y.coral : Y.txt, borderColor: listening ? Y.coral : Y.line }}>
+                  <IconDot name="mic" color={Y.coral} live={listening}/> {listening ? tr('voice_stop') : tr('voice_start')}
                 </button>
               )}
-              <label className="uk-press" style={{ ...ghostBtn, cursor:'pointer' }}>
-                <Icon name="camera" size={16}/> {photo ? tr('photo_change') : tr('photo_add')}
+              <label className="uk-press" style={{ ...pillBtn, cursor:'pointer' }}>
+                <IconDot name="camera" color={Y.teal}/> {photo ? tr('photo_change') : tr('photo_add')}
                 <input type="file" accept="image/*" style={{ display:'none' }}
                   onChange={e => { pickPhoto(e.target.files?.[0]); e.target.value = '' }}/>
               </label>
@@ -831,14 +823,34 @@ function Uliza({ tr, lang, isDesktop, item, setItem }) {
             )}
             {photoErr && <p role="alert" style={{ fontFamily:Y.sans, fontSize:12, color:Y.coral, margin:'6px 2px 0' }}>{photoErr}</p>}
 
+            <fieldset style={{ border:'none', margin:'14px 0 2px', padding:0 }}>
+              <legend style={{ fontFamily:Y.disp, fontSize:12, fontWeight:600, color:Y.txt, marginBottom:6, padding:0 }}>{tr('ask_visibility')}</legend>
+              {[[false, tr('ask_share_public')], [true, tr('ask_keep_private')]].map(([val, label]) => (
+                <label key={String(val)} style={{ display:'flex', gap:9, alignItems:'center', fontFamily:Y.sans, fontSize:13,
+                  color:Y.txt, padding:'6px 0', cursor:'pointer' }}>
+                  <input type="radio" name="uk-vis" checked={!!keepPrivate === val} onChange={()=>setKeepPrivate(val)}
+                    style={{ accentColor:Y.green, width:17, height:17, margin:0 }}/>
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <label style={{ display:'flex', gap:9, alignItems:'flex-start', fontFamily:Y.sans, fontSize:12, color:Y.mut,
               padding:'6px 0 0', cursor:'pointer', lineHeight:1.45 }}>
               <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}
                 style={{ accentColor:Y.green, width:16, height:16, margin:'1px 0 0', flexShrink:0 }}/>
               {tr('remember_device')}
             </label>
-
             <TurnstileWidget onVerify={setTsToken} appearance="interaction-only" />
+            <button onClick={submit} disabled={busy || recording} className="uk-press"
+              style={{ marginTop:12, width:'100%', fontFamily:Y.disp, fontSize:16, fontWeight:700, padding:'15px 0',
+                borderRadius:14, border:'none', cursor: busy ? 'wait' : 'pointer', color:Y.on,
+                background:Y.green, boxShadow:'0 6px 16px rgba(63,224,160,0.28)', opacity: tooShort ? 0.6 : 1 }}>
+              {busy ? (voice ? tr('ask_sending_voice') : tr('ask_sending')) : tr('ask_send')}
+            </button>
+            <div aria-live="polite" style={{ minHeight:18 }}>
+              {queued && !err && <p style={{ fontFamily:Y.sans, fontSize:12, color:Y.gold, margin:'8px 0 0', textAlign:'center', fontWeight:600 }}>{tr('ask_wait')}</p>}
+              {err && <p role="alert" style={{ fontFamily:Y.sans, fontSize:12.5, color:Y.coral, margin:'8px 0 0', textAlign:'center', fontWeight:600, lineHeight:1.5 }}>{err}</p>}
+            </div>
             <p style={{ fontFamily:Y.sans, fontSize:11.5, color:Y.mut, margin:'6px 0 0', textAlign:'center', fontWeight:600 }}>
               <Icon name="lock" size={13} style={{ marginRight:5 }}/>{tr('ask_privacy')}
             </p>
