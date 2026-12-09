@@ -1079,6 +1079,23 @@ function splitQuestionParts(text) {
   return parts.length > 1 ? parts.slice(0, 10) : []
 }
 
+// Voice notes (Dec 2026): shown as the question until the audio is transcribed.
+// Must match VOICE_PLACEHOLDER in the turnstile-verify and uliza-transcribe functions.
+const VOICE_PLACEHOLDER = '🎙 Voice note — listen to it in the Uliza desk'
+const VOICE_CONSENT = {
+  answer_only:   ['🔒 Answer only', 'Asker said: just answer me. The recording is deleted when you answer or hide. Don’t use it on the podcast.'],
+  podcast_read:  ['🗣 Podcast: read out only', 'Asker agreed the question can be used on the podcast but NOT their voice (under 18, or prefers not to be heard). Read it out; the recording is deleted when you answer.'],
+  podcast_voice: ['🎙 Podcast: voice OK (18+)', 'Asker says they are 18+ and agreed their voice note can be played — ALTERED so they can’t be recognised. The recording is kept in the Mailbag until you delete it there.'],
+}
+const isPodcastConsent = (c) => c === 'podcast_read' || c === 'podcast_voice'
+// What the AI draft sees: the typed text plus the voice-note transcript, if different.
+function fullQuestion(q) {
+  const typed = String(q.question || '').replace(VOICE_PLACEHOLDER, '').trim()
+  const said = String(q.voice_transcript || '').trim()
+  if (!said || typed.includes(said)) return typed || said
+  return typed ? `${typed}\n\n(Said in their voice note:) ${said}` : said
+}
+
 // ── Uliza desk — answer the youth PWA's anonymous questions ──────────────────
 // Drafts are kept per question (localStorage) so an answer in progress survives
 // switching desks, reloading or closing the app; the question you were last
@@ -1095,6 +1112,9 @@ function UlizaDesk({ session, onChange }) {
   const [fixTicks, setFixTicks] = useState({})      // part index → ticked as missing
   const [fixNote, setFixNote] = useState('')
   const [photos, setPhotos] = useState({})          // id → short-lived signed URL (private bucket)
+  const [voices, setVoices] = useState({})          // id → short-lived signed URL (private uliza-voice bucket)
+  const [transcribing, setTranscribing] = useState(null)
+  const [qEdit, setQEdit] = usePersisted('uliza.qEdit', {})  // id → question text as it will appear with the answer
   const [showPublished, setShowPublished] = usePersisted('uliza.showPublished', false)
 
   // Delete a question's photo from the private bucket (after answering / hiding).
@@ -1102,6 +1122,23 @@ function UlizaDesk({ session, onChange }) {
     if (!q.photo_path) return
     await sb.storage.from('uliza-photos').remove([q.photo_path])
     await sb.from('uliza_questions').update({ photo_path: null }).eq('id', q.id)
+  }
+
+  // Delete a question's voice note after answering / hiding — unless an 18+ asker
+  // agreed it can be played on the podcast (then it lives on in the Mailbag).
+  const dropVoice = async (q) => {
+    if (!q.voice_path || q.voice_consent === 'podcast_voice') return
+    await sb.storage.from('uliza-voice').remove([q.voice_path])
+    await sb.from('uliza_questions').update({ voice_path: null }).eq('id', q.id)
+  }
+  const retranscribe = async (q) => {
+    setTranscribing(q.id)
+    const { data, error } = await sb.functions.invoke('uliza-transcribe', { body: { id: q.id } })
+    let msg = data?.error || ''
+    if (error) { try { const b = await error.context?.json?.(); msg = b?.error || error.message } catch { msg = error.message } }
+    setTranscribing(null)
+    if (msg) toast('Transcription failed: ' + msg, 'red')
+    else { toast('🎙 Transcribed — check it against the recording', 'green'); setQEdit(m => { const n = { ...m }; delete n[q.id]; return n }); load() }
   }
 
   const load = () => sb.from('uliza_questions').select('*').eq('status','pending')
@@ -1124,6 +1161,9 @@ function UlizaDesk({ session, onChange }) {
       rows.filter(r => r.photo_path).forEach(r =>
         sb.storage.from('uliza-photos').createSignedUrl(r.photo_path, 3600)
           .then(({ data }) => data?.signedUrl && setPhotos(m => ({ ...m, [r.id]: data.signedUrl }))))
+      rows.filter(r => r.voice_path).forEach(r =>
+        sb.storage.from('uliza-voice').createSignedUrl(r.voice_path, 3600)
+          .then(({ data }) => data?.signedUrl && setVoices(m => ({ ...m, [r.id]: data.signedUrl }))))
     })
   useEffect(() => { load() }, [])
   useEffect(() => { if (pending && focus) scrollToWork(focus) }, [pending === null])
@@ -1135,7 +1175,7 @@ function UlizaDesk({ session, onChange }) {
   // rewrites it to answer every part of the question.
   const draft = async (q, fix) => {
     setDrafting(q.id); setFocus(q.id)
-    const body = { question: q.question, language: q.language || 'en' }
+    const body = { question: fullQuestion({ ...q, question: qEdit[q.id] ?? q.question }), language: q.language || 'en' }
     if (fix) Object.assign(body, { previous_draft: answers[q.id] || '', missing: fix.missing, instruction: fix.instruction })
     const { data, error } = await sb.functions.invoke('uliza-draft', { body })
     // supabase-js hides the function's own error message behind a generic
@@ -1159,25 +1199,50 @@ function UlizaDesk({ session, onChange }) {
   const publish = async (q) => {
     const text = (answers[q.id] || '').trim()
     if (text.length < 20) { toast('Write a fuller answer — a young person is trusting this', 'red'); return }
+    const qText = String(qEdit[q.id] ?? q.question ?? '').trim()
+    if (q.voice_path && (qText.includes(VOICE_PLACEHOLDER) || qText.length < 8)) {
+      toast('Type the question from the voice note first (or tap “Transcribe”) — it is shown with your answer', 'red'); return
+    }
     setBusy(q.id)
     const { error } = await sb.from('uliza_questions').update({
+      ...(qText !== q.question ? { question: qText } : {}),
       status:'answered', answer:text,
       answered_by: (session.name || 'Verified health professional'),
       answered_at: new Date().toISOString(),
     }).eq('id', q.id)
     if (error) toast(error.message,'red')
-    else { await dropPhoto(q); toast(q.keep_private ? '✓ Answer sent privately to the asker' : '✓ Published to Ukweli','green'); if (focus === q.id) setFocus(null); load() }
+    else {
+      await dropPhoto(q)
+      // Asker agreed the question can be used on the podcast → straight into the Mailbag.
+      if (isPodcastConsent(q.voice_consent)) await addToMailbag({ ...q, question: qText }, true)
+      await dropVoice(q)
+      setQEdit(m => { const n = { ...m }; delete n[q.id]; return n })
+      toast(q.keep_private ? '✓ Answer sent privately to the asker' : '✓ Published to Ukweli','green'); if (focus === q.id) setFocus(null); load()
+    }
     setBusy(null)
   }
   const hide = async (q) => {
     await sb.from('uliza_questions').update({ status:'hidden' }).eq('id', q.id)
     await dropPhoto(q)
+    if (q.voice_path) {   // hidden questions never go to the podcast — always delete the recording
+      await sb.storage.from('uliza-voice').remove([q.voice_path])
+      await sb.from('uliza_questions').update({ voice_path: null }).eq('id', q.id)
+    }
     toast('Hidden — the asker is told to contact One2One 1190 or a clinic','gold'); if (focus === q.id) setFocus(null); load()
   }
 
-  const addToMailbag = async (q) => {
-    const { error } = await sb.from('podcast_mailbag').insert({ source_question_id: q.id, title: (q.question || '').trim().slice(0, 120), status: 'idea' })
-    if (error) toast(error.message, 'red'); else toast('📨 Added to the podcast mailbag', 'green')
+  const addToMailbag = async (q, quiet) => {
+    const { data: already } = await sb.from('podcast_mailbag').select('id').eq('source_question_id', q.id).limit(1)
+    if (already?.length) { if (!quiet) toast('Already in the mailbag', 'gold'); return }
+    const title = (String(q.question || '').includes(VOICE_PLACEHOLDER) ? (q.voice_transcript || q.question) : q.question || '').trim().slice(0, 120)
+    const row = { source_question_id: q.id, title, status: 'idea' }
+    if (q.voice_path || q.voice_consent) {
+      row.voice_consent = q.voice_consent || 'answer_only'
+      if (q.voice_consent === 'podcast_voice') row.voice_path = q.voice_path
+      row.note = (q.voice_transcript ? `Voice note transcript: ${q.voice_transcript}\n\n` : '') + (VOICE_CONSENT[row.voice_consent]?.[1] || '')
+    }
+    const { error } = await sb.from('podcast_mailbag').insert(row)
+    if (error) toast(error.message, 'red'); else if (!quiet) toast('📨 Added to the podcast mailbag', 'green')
   }
   const LANG = { en:'English', sw:'Kiswahili', sheng:'Sheng' }
   const list = pending || []
@@ -1215,6 +1280,37 @@ function UlizaDesk({ session, onChange }) {
               </p>
             </div>
           )}
+          {q.voice_path && (
+            <div style={{ margin:'0 0 10px', padding:10, borderRadius:10, background:C.bg || '#F6F7FB', border:`1px solid ${C.line}` }}>
+              <p style={{ fontFamily:C.sans, fontSize:11.5, fontWeight:800, color:C.txt, margin:'0 0 6px' }}>
+                🎙 Voice note{q.voice_seconds ? ` · ${Math.floor(q.voice_seconds/60)}:${String(q.voice_seconds%60).padStart(2,'0')}` : ''}
+                <span title={VOICE_CONSENT[q.voice_consent || 'answer_only']?.[1]} style={{ marginLeft:8, color: isPodcastConsent(q.voice_consent) ? C.sky : C.lilac }}>
+                  {VOICE_CONSENT[q.voice_consent || 'answer_only']?.[0]}
+                </span>
+              </p>
+              {voices[q.id]
+                ? <audio controls preload="none" src={voices[q.id]} style={{ width:'100%', height:38 }}/>
+                : <p style={{ fontFamily:C.sans, fontSize:11, color:C.mut, margin:0 }}>Loading recording…</p>}
+              <p style={{ fontFamily:C.sans, fontSize:10.5, color:C.mut, margin:'6px 0 0', lineHeight:1.5 }}>
+                {VOICE_CONSENT[q.voice_consent || 'answer_only']?.[1]}
+              </p>
+              <p style={{ fontFamily:C.sans, fontSize:10.5, fontWeight:800, color:C.mut, margin:'8px 0 4px' }}>
+                Question text — shown with your answer. Check it against the recording (Sheng transcripts can be rough):
+              </p>
+              <textarea style={{ ...inputStyle, minHeight:60, fontSize:13 }} value={qEdit[q.id] ?? (q.question || '')}
+                onChange={e=>{ const v = e.target.value; setQEdit(m => ({ ...m, [q.id]: v })); setFocus(q.id) }}/>
+              {q.voice_transcript && (qEdit[q.id] ?? q.question) !== q.voice_transcript && (
+                <p style={{ fontFamily:C.sans, fontSize:10.5, color:C.mut, margin:'4px 0 0', lineHeight:1.5, whiteSpace:'pre-line' }}>
+                  <b>Machine transcript:</b> {q.voice_transcript}
+                </p>
+              )}
+              <div style={{ marginTop:6 }}>
+                <Btn small ghost color={C.lilac} onClick={()=>retranscribe(q)} disabled={transcribing===q.id}>
+                  {transcribing===q.id ? 'Transcribing…' : (q.voice_transcript ? '🔁 Transcribe again' : '📝 Transcribe')}
+                </Btn>
+              </div>
+            </div>
+          )}
           {aiDrafted[q.id] && (
             <p style={{ fontFamily:C.sans, fontSize:10.5, fontWeight:800, color:C.gold, margin:'0 0 6px', lineHeight:1.5 }}>
               ✨ AI draft — before publishing, check: does it answer exactly what was asked? Is the grammar and tone right for a young Kenyan? Are the facts correct? You are the professional the answer is credited to.
@@ -1243,7 +1339,7 @@ function UlizaDesk({ session, onChange }) {
             )}
           </div>
           {fixing === q.id && (() => {
-            const parts = splitQuestionParts(q.question)
+            const parts = splitQuestionParts(fullQuestion({ ...q, question: qEdit[q.id] ?? q.question }))
             const send = () => {
               const missing = parts.filter((_, i) => fixTicks[i])
               if (!missing.length && !fixNote.trim() && parts.length) { toast('Tick the questions it missed, or say what’s missing', 'red'); return }
@@ -2258,11 +2354,25 @@ function KnowledgeDesk() {
 const MAILBAG_STATUS = [['idea','💡 Idea'],['shortlisted','⭐ Shortlisted'],['planned','🗓 Planned'],['used','✅ Used'],['archived','🗄 Archived']]
 function MailbagDesk() {
   const [rows, setRows] = useState(null)
+  const [clips, setClips] = useState({})   // id → signed URL for kept 18+ voice notes
   const [form, setForm] = usePersisted('mailbag.form', { title:'', note:'', theme:'' })
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = usePersisted('mailbag.filter', 'all')
-  const load = () => sb.from('podcast_mailbag').select('*').order('created_at', { ascending:false }).then(({ data }) => setRows(data || []))
+  const load = () => sb.from('podcast_mailbag').select('*').order('created_at', { ascending:false }).then(({ data }) => {
+    const r = data || []; setRows(r)
+    r.filter(x => x.voice_path).forEach(x => sb.storage.from('uliza-voice').createSignedUrl(x.voice_path, 3600)
+      .then(({ data: u }) => u?.signedUrl && setClips(m => ({ ...m, [x.id]: u.signedUrl }))))
+  })
   useEffect(() => { load() }, [])
+  // Permanently delete a kept voice note (from storage, the idea and the question).
+  const deleteClip = async (r) => {
+    if (!r.voice_path || !window.confirm('Delete this voice recording for good? The idea and its text stay.')) return
+    const { error } = await sb.storage.from('uliza-voice').remove([r.voice_path])
+    if (error) { toast(error.message, 'red'); return }
+    await sb.from('podcast_mailbag').update({ voice_path: null }).eq('id', r.id)
+    if (r.source_question_id) await sb.from('uliza_questions').update({ voice_path: null }).eq('id', r.source_question_id)
+    toast('Recording deleted', 'gold'); load()
+  }
   const add = async () => {
     if (!form.title.trim()) { toast('Give the idea a title', 'red'); return }
     setBusy(true)
@@ -2271,14 +2381,25 @@ function MailbagDesk() {
     if (error) toast(error.message, 'red'); else { toast('📨 Added', 'green'); setForm({ title:'', note:'', theme:'' }); load() }
   }
   const setStatus = async (r, status) => { const { error } = await sb.from('podcast_mailbag').update({ status }).eq('id', r.id); if (error) toast(error.message, 'red'); else load() }
-  const del = async (id) => { const { error } = await sb.from('podcast_mailbag').delete().eq('id', id); if (error) toast(error.message, 'red'); else { toast('Deleted', 'gold'); load() } }
+  const del = async (id) => {
+    const r = (rows || []).find(x => x.id === id)
+    if (r?.voice_path) {   // never leave an orphaned recording behind
+      await sb.storage.from('uliza-voice').remove([r.voice_path])
+      if (r.source_question_id) await sb.from('uliza_questions').update({ voice_path: null }).eq('id', r.source_question_id)
+    }
+    const { error } = await sb.from('podcast_mailbag').delete().eq('id', id); if (error) toast(error.message, 'red'); else { toast('Deleted', 'gold'); load() }
+  }
   const shown = (rows || []).filter(r => filter === 'all' ? true : r.status === filter)
   return (
     <div>
       <SectionLabel color={C.sky}>📨 Podcast mailbag — episode ideas from the platform</SectionLabel>
       <p style={{ fontFamily:C.sans, fontSize:12.5, color:C.mut, lineHeight:1.6, margin:'0 0 14px' }}>
         A bucket of real questions and ideas worth turning into podcast episodes. Add one here, or tap “📨 Mailbag” on any
-        question in the Uliza desk to drop it in. Move ideas through to “Used” as episodes ship.
+        question in the Uliza desk to drop it in. Voice-note questions whose askers agreed to podcast use arrive here
+        automatically when you answer them. Move ideas through to “Used” as episodes ship.
+        <br/><strong style={{ color:C.txt }}>Before broadcast:</strong> only play clips marked “voice OK (18+)”, and alter the voice
+        (pitch <em>and</em> formant/timbre, not pitch alone — a simple pitch shift can be reversed), or have a host re-voice it.
+        Delete the recording once the episode is done.
       </p>
       <div style={{ background:C.card, border:`1px solid ${C.line}`, borderRadius:12, padding:14, marginBottom:18 }}>
         <input value={form.title} onChange={e=>setForm({ ...form, title:e.target.value })} placeholder="Idea / question title *" style={inputStyle}/>
@@ -2298,6 +2419,18 @@ function MailbagDesk() {
             <p style={{ fontFamily:C.sans, fontSize:13.5, fontWeight:800, color:C.txt, margin:0, overflowWrap:'anywhere', flex:1, minWidth:0 }}>{r.title}</p>
             <span style={{ fontFamily:C.sans, fontSize:10.5, color:C.mut }}>{timeAgo(r.created_at)}</span>
           </div>
+          {r.voice_consent && (
+            <p style={{ fontFamily:C.sans, fontSize:11, fontWeight:800, margin:'6px 0 0', color: isPodcastConsent(r.voice_consent) ? C.sky : C.coral }}>
+              {VOICE_CONSENT[r.voice_consent]?.[0]}{r.voice_consent === 'answer_only' ? ' — use the theme only, don’t quote or play it' : ''}
+            </p>
+          )}
+          {r.voice_path && (
+            <div style={{ marginTop:6 }}>
+              {clips[r.id] ? <audio controls preload="none" src={clips[r.id]} style={{ width:'100%', height:36 }}/>
+                : <p style={{ fontFamily:C.sans, fontSize:11, color:C.mut, margin:0 }}>Loading recording…</p>}
+              <Btn small ghost color={C.coral} onClick={()=>deleteClip(r)}>🗑 Delete recording</Btn>
+            </div>
+          )}
           {r.note && <p style={{ fontFamily:C.sans, fontSize:12, color:C.mut, margin:'6px 0 0', lineHeight:1.5, whiteSpace:'pre-line' }}>{r.note}</p>}
           <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap', marginTop:10 }}>
             <select value={r.status} onChange={e=>setStatus(r, e.target.value)} style={{ ...inputStyle, width:'auto', padding:'6px 10px' }}>

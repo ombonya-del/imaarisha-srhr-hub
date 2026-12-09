@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-11-29T12:41:00Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, scheduled DAILY 13:30 EAT, this run fired 2026-11-29 12:41 UTC (~15:41 EAT). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya (Nchi Haina Rais).",
+ "target_table": "public.radar_items",
+ "folder_note": "Sweep captured 54 renderable posts in the ImaarishaSRHR folder. Large-step descent under-rendered (settled at 29) due to list virtualization; two fine top-to-bottom passes at ~300-310px steps with short pauses settled firmly at 54, stable across a confirming pass, spinner gone, scrollHeight settled ~25761, bottom reached (atBottom=true). Live dedupe against radar_items via the public anon key (paginated, 1000/page): 3906 total radar urls, 40 unique live X status ids. Of the 54 captured, 53 are already known once prior pending files are included; checked against the live radar_items X set AND every prior pending_supplement file (scripts/ + scripts/outbox/, 26 files). Exactly 1 id is net-new (in neither radar_items nor any prior pending file): 2126609165296529504 (@SeweS_, positive post celebrating the cheaper lenacapavir HIV-prevention jab reaching Africa at ~KES 5K/year) — on-theme SRHR candidate for auto-insert. ZERO held candidates this run. ZERO ukweli candidates. ZERO off-theme skips this run.",
+ "candidates": [
+  {
+   "source_name": "@SeweS_",
+   "title": "Positive post celebrating the cheaper lenacapavir HIV-prevention jab reaching Africa (twice-a-year PrEP) at ~KES 5K/year: \"Some good news. I love science!! Only kes 5K per year!!\"",
+   "snippet": "Sewe Saldanha (@SeweS_) posted 'Some good news. I love science!! Only kes 5K per year!!' over BBC News media headlined 'Hope for millions as cheaper HIV prevention jab reaches Africa'. The attached cards describe lenacapavir — a twice-yearly injection that is nearly 100% effective at preventing HIV infection — whose original ~$28,000/year US price put it out of reach in developing countries, with a generic version expected at ~$40 per person annually. ~1,839 views, 32 reposts, 29 likes.",
+   "url": "https://x.com/SeweS_/status/2126609165296529504",
+   "platform": "x",
+   "published_at": "2026-11-28T09:28:00Z",
+   "srhr_relevance": 8,
+   "harm_score": 0,
+   "sentiment": "positive",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Net-new to the live radar_items X set and to every prior pending_supplement file (scripts/ + outbox/, 26 files). On-theme SRHR: HIV prevention / PrEP. The post approvingly shares BBC News coverage that cheaper generic lenacapavir — a twice-yearly injectable, near-100% effective for HIV prevention — is reaching Africa at roughly KES 5,000 (~USD 40) per year, versus the original ~USD 28,000/year US price. is_disinfo=false and harm_score=0: the claim is accurate, constructive public-health news carrying no false or misleading medical assertion (the ~USD 40/year generic price and the twice-yearly dosing match the reported facts). sentiment=positive (celebratory, pro-science, access-expanding SRHR content — the kind of positive discourse the radar tracks against the positive-share benchmark). typology=none. srhr_relevance=8 (directly about HIV prevention). languages=['en'] (English; 'kes' is only a currency code). Full post text read from the status page title and the post screenshot (text + attached BBC media + timestamp 12:28 PM EAT, 28 Nov 2026 = 09:28 UTC); single post, no quoted tweet. Not sensitive: no minor, no identifiable victim, no unproven allegation against any named person. Auto-insert."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}

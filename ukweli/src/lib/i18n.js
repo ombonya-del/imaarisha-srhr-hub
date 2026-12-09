@@ -735,3 +735,60 @@ const PEER = {
   sheng: { peer_title:'Sauti za wasee', peer_kevo:'“Kuuliza si u-weak.”', peer_agneta:'“Nilijua rights zangu.”', peer_brenda:'“Mwili wangu, maswali zangu.”' },
 }
 for (const l of Object.keys(PEER)) Object.assign(STRINGS[l], PEER[l])
+
+// ── Voice notes on Uliza (Dec 2026) — real recorded audio, not phone dictation.
+// Kiswahili and Sheng drafted by Claude: have the team check the wording.
+const VOICE = {
+  en: {
+    rec_start: 'Record a voice note', rec_stop: 'Stop', rec_again: 'Record again', rec_remove: 'Delete voice note',
+    rec_recording: 'Recording… speak, then tap Stop. Up to 2 minutes.',
+    rec_ready: 'Your voice note', rec_finish_first: 'Tap Stop to finish your voice note first.',
+    rec_note: 'Rather talk than type? Record a voice note — you can listen to it before sending. Typing is optional.',
+    rec_rules: 'Only our health team listens to this. Don’t say your name, school, phone number or where you live.',
+    rec_denied: 'Your phone blocked the microphone. Allow it for this site in your browser settings, or type your question.',
+    rec_error: 'That recording didn’t work. Try again, or type your question.',
+    rec_upload_error: 'Your voice note couldn’t be sent. Check your connection and try again.',
+    ask_sending_voice: 'Sending your voice note…',
+    voice_use_legend: 'Can we use your question on the Imaarisha Conversations podcast?',
+    voice_use_answer: 'No — just answer me. Delete my voice note once I’m answered.',
+    voice_use_podcast: 'Yes — you can use my question to help others.',
+    voice_age_adult: 'I’m 18 or older: you can play my voice note, changed so no one can recognise it.',
+    voice_age_read: 'I’m under 18, or I’d rather not be heard: read my question out instead and delete my voice note.',
+    voice_age_pick: 'Choose whether we can play your voice or should read your question out.',
+  },
+  sw: {
+    rec_start: 'Rekodi ujumbe wa sauti', rec_stop: 'Simamisha', rec_again: 'Rekodi tena', rec_remove: 'Futa ujumbe wa sauti',
+    rec_recording: 'Inarekodi… ongea, kisha gusa Simamisha. Hadi dakika 2.',
+    rec_ready: 'Ujumbe wako wa sauti', rec_finish_first: 'Gusa Simamisha kwanza kumaliza ujumbe wako wa sauti.',
+    rec_note: 'Ni rahisi kuongea kuliko kuandika? Rekodi ujumbe wa sauti — unaweza kuusikiliza kabla ya kutuma. Kuandika si lazima.',
+    rec_rules: 'Timu yetu ya afya pekee ndiyo itasikiliza. Usitaje jina lako, shule, nambari ya simu au unapoishi.',
+    rec_denied: 'Simu yako imezuia maikrofoni. Iruhusu kwa tovuti hii kwenye mipangilio ya kivinjari, au andika swali lako.',
+    rec_error: 'Rekodi hiyo haikufanya kazi. Jaribu tena, au andika swali lako.',
+    rec_upload_error: 'Ujumbe wako wa sauti haukuweza kutumwa. Angalia mtandao kisha ujaribu tena.',
+    ask_sending_voice: 'Inatuma ujumbe wako wa sauti…',
+    voice_use_legend: 'Tunaweza kutumia swali lako kwenye podikasti ya Mazungumzo ya Imaarisha?',
+    voice_use_answer: 'Hapana — nijibu tu. Futa ujumbe wangu wa sauti nikishajibiwa.',
+    voice_use_podcast: 'Ndiyo — mnaweza kutumia swali langu kusaidia wengine.',
+    voice_age_adult: 'Nina miaka 18 au zaidi: mnaweza kucheza sauti yangu, ikiwa imebadilishwa ili mtu asiitambue.',
+    voice_age_read: 'Nina chini ya miaka 18, au sitaki sauti yangu isikike: someni swali langu na mfute ujumbe wangu wa sauti.',
+    voice_age_pick: 'Chagua kama tunaweza kucheza sauti yako au tusome swali lako.',
+  },
+  sheng: {
+    rec_start: 'Rekodi voice note', rec_stop: 'Stop', rec_again: 'Rekodi tena', rec_remove: 'Delete voice note',
+    rec_recording: 'Inarekodi… ongea, alafu bonyeza Stop. Mpaka dakika 2.',
+    rec_ready: 'Voice note yako', rec_finish_first: 'Bonyeza Stop kwanza umalize voice note.',
+    rec_note: 'Ni rahisi kuongea kuliko kutype? Rekodi voice note — unaweza iskiza kabla ya kutuma. Kutype si lazima.',
+    rec_rules: 'Ni health team yetu pekee itaiskiza. Usitaje jina, shule, namba ya simu ama mahali unaishi.',
+    rec_denied: 'Simu yako imeblock mic. Iallow kwa hii site kwa settings za browser, ama type swali.',
+    rec_error: 'Hiyo recording haijawork. Jaribu tena, ama type swali.',
+    rec_upload_error: 'Voice note haijatumwa. Cheki network ujaribu tena.',
+    ask_sending_voice: 'Inatuma voice note…',
+    voice_use_legend: 'Tunaweza tumia swali yako kwa podcast ya Imaarisha Conversations?',
+    voice_use_answer: 'Hapana — nijibu tu. Delete voice note yangu nikishajibiwa.',
+    voice_use_podcast: 'Ndio — mnaweza tumia swali yangu kusaidia wasee wengine.',
+    voice_age_adult: 'Niko 18 ama zaidi: mnaweza play voice yangu, ikiwa imebadilishwa mtu asiitambue.',
+    voice_age_read: 'Niko chini ya 18, ama sitaki nisikike: someni swali yangu na mdelete voice note.',
+    voice_age_pick: 'Chagua kama tunaweza play voice yako ama tusome swali yako.',
+  },
+}
+for (const l of Object.keys(VOICE)) Object.assign(STRINGS[l], VOICE[l])

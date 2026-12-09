@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-12-07T10:45:00Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-07 ~13:30 EAT (scheduled DAILY 13:30 EAT). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+ "target_table": "public.radar_items",
+ "folder_note": "Sweep captured 58 renderable posts in the ImaarishaSRHR folder. Large-step descent under-rendered badly (settled at only 33 due to virtualization and large page-height jumps); two fine top-to-bottom passes (400px then 320px steps, short pauses) settled firmly at 58 — spinner gone, scrollHeight settled ~27914, bottom reached, and the final 320px pass added zero. Live dedupe via the public anon key: platform=eq.x returns 44 live X items in radar_items (the un-filtered select caps at 1000 server-side, so platform=eq.x was used for the X set). Prior pending_supplement files (scripts/ + outbox/) contribute 59 distinct status ids; union of live+prior = 59 known ids. Of the 58 captured ids, 57 are already known (present in the live radar X set and/or a prior pending file). Exactly 1 net-new id present in neither radar_items nor any prior pending file: 2129831971501089016 (@kijana_misa). That single new post is HELD as SENSITIVE (involves minors and identifiable victims) — NOT auto-inserted. Zero auto-insert candidates. Zero ukweli candidates. Zero new skips.",
+ "candidates": [
+  {
+   "source_name": "@kijana_misa",
+   "title": "Viral X video framed as a cautionary 'Gen Z' morality tale about two adolescent girls who went missing for ~7 months and were tracked down and physically restrained",
+   "snippet": "Account @kijana_misa (Kijana ya Misa) posted a video with a caption saying two young girls disappeared for seven months, reportedly staying with boyfriends while their parents searched for them around Otonglo; one resurfaced at a campaign rally where her older sisters spotted her, chased and caught her, questioned her and had her lead them to the other girl. Caption closes with a moralizing line, 'These Gen Z kids will give parents sleepless nights.' The clip shows the girl being surrounded and physically held by several people. Sensationalized social-media content about adolescent girls' relationships and running away from home; it is a real anecdote (not a fabricated health claim) but shames and exposes the minors involved.",
+   "url": "https://x.com/kijana_misa/status/2129831971501089016",
+   "platform": "x",
+   "published_at": "2026-12-07T06:54:47Z",
+   "srhr_relevance": 5,
+   "harm_score": 4,
+   "sentiment": "negative",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "SENSITIVE: involves minors and identifiable victims. The post is about two adolescent girls (described as 'young girl'/'Gen Z kids') and depicts one of them being chased, surrounded and physically restrained on video; a specific location (Otonglo) is named, making the minors identifiable. HELD for human review rather than auto-inserted. On-theme for the radar as an adolescent-SRHR / child-protection narrative item (public shaming and sensationalizing of adolescent girls' sexuality and runaway behaviour), but NOT SRHR disinformation: it is a real anecdote, not a fabricated health claim, so is_disinfo=false, typology=none. Classification: srhr_relevance=5 (adolescent relationships / child-protection framing); harm_score=4 (sensationalized public shaming and exposure of identifiable minors, reinforcing stigma — harm is to the individuals and to the discourse, not a disinfo health harm); sentiment=negative (moralizing/shaming tone). Full caption read from the status page (video post; caption captured from the rendered post and og:description). Published date derived from the tweet snowflake id (2026-12-07T06:54:47Z). If the user wants this in the radar, add \"approved\": true to this candidate in the file on GitHub and re-run the Insert bookmark supplement workflow."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}

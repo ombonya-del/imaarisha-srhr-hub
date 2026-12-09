@@ -1,0 +1,44 @@
+{
+ "generated_at": "2026-12-06T16:30:00Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-06 ~19:23 EAT (scheduled DAILY 13:30 EAT; this run fired ~16:23 UTC). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+ "target_table": "public.radar_items",
+ "folder_note": "Swept the ImaarishaSRHR folder; 57 renderable posts collected (one large-step top-to-bottom descent, then two finer passes at ~400px then ~320px steps; count settled firmly at 57, spinner gone, scrollHeight settled ~27193, bottom reached). Live dedupe against radar_items via the public anon key: paginated 4 pages (Range headers) = 3957 total url rows / 1049 unique urls, 42 unique live X status ids. Of the 57 captured ids, 41 are already in the live X set. The remaining 16 were checked against every prior pending_supplement file (scripts/ + outbox/): 14 of them are already handled in prior files (previously inserted, held, or skipped), leaving exactly 2 net-new ids present in neither radar_items nor any prior pending file: 2128404611459682403 (@OduorACaroline) and 2128412692637798901 (@IMARATVKE). Both are on-theme, non-sensitive, and are the auto-insert candidates. ZERO held (SENSITIVE) candidates this run. ZERO ukweli candidates. ZERO new skips.",
+ "candidates": [
+  {
+   "source_name": "@OduorACaroline",
+   "title": "Kenya's Sexual Offences Act amended to bar out-of-court (ADR) settlement of sexual offences — must be prosecuted through the courts",
+   "snippet": "Caroline Oduor (@OduorACaroline) notes that the Sexual Offences Act has been amended to expressly prohibit the use of ADR (alternative dispute resolution) mechanisms to settle sexual offences. Such offences must now be prosecuted exclusively through the courts, and any out-of-court settlement is void. Shared as GBV/SRHR legal-awareness content during the 16 Days of Activism period.",
+   "url": "https://x.com/OduorACaroline/status/2128404611459682403",
+   "platform": "x",
+   "published_at": "2026-12-03T08:22:00Z",
+   "srhr_relevance": 8,
+   "harm_score": 0,
+   "sentiment": "positive",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Net-new to the live radar_items X set and to every prior pending_supplement file (scripts/ + outbox/). On-theme SRHR/GBV legal-accountability information: it describes a statutory amendment that strengthens survivor protection by barring ADR settlement of sexual offences. NOT disinformation (is_disinfo=false, harm_score=0): pro-accountability civic/legal awareness, not a false health claim or myth. sentiment=positive (strengthens protection and accountability for survivors). typology=none. srhr_relevance=8. NOT sensitive: states a general change in the law; no minor, no named or identifiable victim, and no unproven allegation against a named person. Full tweet text read from the status page (11:22 AM Dec 3 2026 EAT = 08:22Z); no truncation. Auto-insert."
+  },
+  {
+   "source_name": "@IMARATVKE",
+   "title": "IMARA.TV youth consent-education post: \"Is silence the same as agreement?\" — why clear, freely given consent matters (with @amazeorg)",
+   "snippet": "IMARA.TV (@IMARATVKE), a Kenyan youth media outlet, shared a consent-education post asking \"Is silence the same as agreement?\" and inviting audiences to learn why clear, freely given consent matters, tagging @amazeorg (AMAZE, a youth sexuality-education platform). Youth-facing SRHR education on consent.",
+   "url": "https://x.com/IMARATVKE/status/2128412692637798901",
+   "platform": "x",
+   "published_at": "2026-12-03T08:55:00Z",
+   "srhr_relevance": 8,
+   "harm_score": 0,
+   "sentiment": "positive",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Net-new to the live radar_items X set and to every prior pending_supplement file (scripts/ + outbox/). Core SRHR content: consent literacy aimed at youth, produced by IMARA.TV with @amazeorg (reputable youth sex-ed provider) — pro-SRHR provenance. NOT disinformation (is_disinfo=false, harm_score=0): educational, debunks the 'silence = agreement' misconception rather than asserting a myth; the headline is a teaser the content answers. sentiment=positive (constructive youth SRHR education). typology=none (educates on consent; not contraceptive-myth, fertility/abortion, anti-CSE, or faith-healing). srhr_relevance=8. NOT sensitive: general consent education; no minor named or depicted as a victim, no identifiable victim, no allegation against a named person. Full tweet text read from the status page (11:55 AM Dec 3 2026 EAT = 08:55Z); no truncation. Auto-insert."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}
