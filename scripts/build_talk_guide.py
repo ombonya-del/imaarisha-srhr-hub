@@ -137,6 +137,11 @@ s = re.sub(r'<p class="resline" id="resline">.*?</p>',
 MODS_HOOK = 'MODS_SH.forEach(function(m,i){m.render=MODS_EN[i].render;});'
 rep(MODS_HOOK, MODS_HOOK + '\n' + open(os.path.join(ROOT, 'scripts/talk_community_mods.js'), encoding='utf-8').read())
 
+# Community cast card: Mama Josephine without programme language
+rep('the CHP who bridges the clinic and the doorstep, reinforcing the new scripts where the programme itself cannot reach.', 'the CHP who brings the clinic to your doorstep. You can ask her anything without travelling anywhere.')
+rep('CHP anayeunganisha kliniki na mlango, akiimarisha ujumbe mpya mahali ambapo programu yenyewe haiwezi kufika.', 'CHP anayeleta kliniki hadi mlangoni kwako. Unaweza kumuuliza chochote bila kusafiri popote.')
+rep('CHP anaye-bridge kliniki na doorstep, aki-reinforce script mpya mahali program haiwezi fika.', 'CHP analeta clinic hadi kwa doorstep yako. Unaweza muuliza chochote bila kuenda mbali.')
+
 # Illustrations come from the hub copy of the guide
 n_art = s.count('src="art/')
 s = s.replace('src="art/', 'src="' + HUB_ART)
