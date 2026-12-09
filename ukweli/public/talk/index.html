@@ -137,7 +137,8 @@ main{min-width:0}
 .mod .htxt{flex:1;min-width:0}
 .mod .kick{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
 .mod .ttl{font-family:var(--disp);font-weight:600;font-size:18px;line-height:1.15;margin-top:2px}
-.mod .chev{flex:none;color:var(--muted);transition:transform .25s;font-size:14px}
+.mod .kick,.mod .ttl{display:block}
+.mod .chev{flex:none;width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:12px;padding-left:2px;box-sizing:border-box;transition:transform .25s}
 .mod.open .chev{transform:rotate(90deg)}
 .mod .dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
 .mod.done .dot{background:var(--good)}
@@ -183,17 +184,17 @@ main{min-width:0}
 .mm-sh{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px}
 .mm-n{width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:12.5px;display:grid;place-items:center;flex:none}
 .mm-i{margin:0;font-size:13px;line-height:1.5;color:var(--ink2)}
-.mm-map{position:relative;width:100%;max-width:360px;height:280px;margin:2px auto 0}
+.mm-map{position:relative;width:100%;max-width:360px;height:310px;margin:2px auto 0}
 .mm-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mm-ln{stroke:var(--line);stroke-width:2;stroke-dasharray:5 6;vector-effect:non-scaling-stroke;transition:stroke .3s}
 .mm-ln.on{stroke:var(--gold);stroke-width:4;stroke-dasharray:none}
-.mm-ag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;background:#F3E3BF;border:2px solid #D9B66A;color:#1F2421;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.3}
+.mm-ag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;background:#F3E3BF;border:2px solid #D9B66A;color:#1F2421;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.3}
 .mm-ag b{font-family:var(--serif,Georgia,serif);font-size:15px}
-.mm-f{position:absolute;width:44%;min-height:66px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;background:#2E6B4F;color:#fff;border:2px solid transparent;font:inherit}
+.mm-f{position:absolute;width:46%;min-height:66px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;background:#2E6B4F;color:#fff;border:2px solid transparent;font:inherit}
 .mm-f[aria-pressed="true"]{border-color:#F2C75C;box-shadow:0 0 0 3px rgba(242,199,92,.4);background:#245A42}
 .mm-tl{left:0;top:0}.mm-tr{right:0;top:0}.mm-bl{left:0;bottom:0}.mm-br{right:0;bottom:0}
-.mm-tag{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#F3D58A}
-.mm-nm{font-size:13.5px;font-weight:800;line-height:1.2}
+.mm-tag{font-size:9.5px;font-weight:800;letter-spacing:.05em;white-space:nowrap;text-transform:uppercase;color:#F3D58A}
+.mm-nm{font-size:13px;font-weight:800;line-height:1.2}
 .mm-det{border:1px solid var(--line);background:var(--paper2);border-radius:12px;padding:11px 12px;display:grid;gap:4px;font-size:13px;line-height:1.55}
 .mm-dim{color:var(--ink2)}
 .mm-fl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
@@ -784,15 +785,15 @@ function renderMachine(root,idx){
     en:[['f','tl','Home','Father · Tom','Father','Tom holds the decision. Agneta’s future is his to approve — so her health choice is never only hers.','Tom comes round and backs her','Tom comes round — but Sunday’s sermon still calls it sin, the forwards keep scaring the family, and #MasculinitySaturday tells him he’s gone soft. Within a month he is back to “no”.'],
         ['p','tr','Church','Pulpit · Rev. Willis','Pulpit','Rev. Willis’s Sunday word sets what is “right”. Silent, it blesses the old rules; engaged, it can bless health.','Rev. Willis blesses seeking care','Rev. Willis blesses seeking care — but Tom still decides, and the family group keeps forwarding “pills make you barren”. One sermon can’t outrun a hundred forwards.'],
         ['w','bl','Fake news','WhatsApp · Silas','WhatsApp','Uncle Silas’s forwards arrive faster than any clinic. Fear travels; the correction lags a day behind.','The myth gets debunked','The forward is debunked — but Tom still decides, the pulpit still frames it as sin, and next week the same myth is back in a new forward.'],
-        ['b','br','Culture','Backlash · norms','Backlash','#MasculinitySaturday paints her choice as disloyalty — so speaking up carries a social cost.','The online backlash quietens','The backlash quietens — but Tom still says no, Rev. Willis still says nothing, and the forwards keep coming.']],
+        ['b','br','Culture','Backlash · norms','Backlash','#MasculinitySaturday paints her choice as disloyalty — so speaking up carries a social cost.','The cultural backlash quietens','The cultural backlash quietens — but Tom still says no, Rev. Willis still says nothing, and the forwards keep coming.']],
     sw:[['f','tl','Nyumbani','Baba · Tom','Baba','Tom ndiye mwenye uamuzi. Mustakabali wa Agneta ni wake kuuidhinisha — kwa hivyo uchaguzi wake wa afya kamwe si wake peke yake.','Tom anabadilika na kumuunga mkono','Tom anabadilika — lakini mahubiri ya Jumapili bado yanaita ni dhambi, ujumbe wa WhatsApp bado unaitisha familia, na #MasculinitySaturday inamwambia amekuwa dhaifu. Baada ya mwezi mmoja, amerudi kwa “hapana”.'],
-        ['p','tr','Kanisani','Mimbari · Mch. Willis','Mimbari','Neno la Jumapili la Mch. Willis huweka nini “sahihi.” Likiwa kimya, linabariki desturi za zamani; likishirikishwa, linaweza kubariki afya.','Mch. Willis anabariki kutafuta huduma','Mch. Willis anabariki kutafuta huduma — lakini Tom bado ndiye mwenye uamuzi, na kikundi cha familia kinaendelea kusambaza “vidonge vinakufanya tasa”. Hubiri moja haliwezi kushinda ujumbe mia.'],
-        ['w','bl','Habari za uongo','WhatsApp · Silas','WhatsApp','Ujumbe wa Silas hufika haraka kuliko kliniki yoyote. Hofu husafiri; urekebishaji unachelewa siku moja.','Uongo unakanushwa','Ujumbe unakanushwa — lakini Tom bado ndiye mwenye uamuzi, mimbari bado inauita dhambi, na wiki ijayo uongo uleule unarudi kwa ujumbe mpya.'],
-        ['b','br','Mila','Upinzani · desturi','Upinzani','#MasculinitySaturday huweka upya uchaguzi wake kama usaliti — kwa hivyo kusema kunabeba gharama ya kijamii.','Upinzani mtandaoni unatulia','Upinzani unatulia — lakini Tom bado anasema hapana, Mch. Willis bado yuko kimya, na ujumbe unaendelea kuja.']],
+        ['p','tr','Kanisani','Dini · Mch. Willis','Dini','Neno la Jumapili la Mch. Willis huweka nini “sahihi.” Likiwa kimya, linabariki desturi za zamani; likishirikishwa, linaweza kubariki afya.','Mch. Willis anabariki kutafuta huduma','Mch. Willis anabariki kutafuta huduma — lakini Tom bado ndiye mwenye uamuzi, na kikundi cha familia kinaendelea kusambaza “vidonge vinakufanya tasa”. Hubiri moja haliwezi kushinda ujumbe mia.'],
+        ['w','bl','Habari uongo','Uongo mtandaoni · Silas','Uongo mtandaoni','Ujumbe wa Silas hufika haraka kuliko kliniki yoyote. Hofu husafiri; urekebishaji unachelewa siku moja.','Uongo unakanushwa','Ujumbe unakanushwa — lakini Tom bado ndiye mwenye uamuzi, dini bado inauita dhambi, na wiki ijayo uongo uleule unarudi kwa ujumbe mpya.'],
+        ['b','br','Mila','Mila','Mila','#MasculinitySaturday huweka upya uchaguzi wake kama usaliti — kwa hivyo kusema kunabeba gharama ya kijamii.','Upinzani wa kimila unatulia','Upinzani wa kimila unatulia — lakini Tom bado anasema hapana, Mch. Willis bado yuko kimya, na ujumbe unaendelea kuja.']],
     sh:[['f','tl','Home','Buda · Tom','Buda','Tom ndo ana decision. Future ya Agneta ni yake ku-approve — kwa hivyo health choice yake haiwai kuwa yake peke yake.','Tom anabadilika na kumback','Tom anabadilika — lakini sermon ya Jumapili bado inaiita dhambi, ma-forward bado zinascare family, na #MasculinitySaturday inamwambia amekuwa soft. Baada ya mwezi, amerudi kwa “hapana”.'],
         ['p','tr','Church','Mimbari · Rev. Willis','Mimbari','Neno la Jumapili la Rev. Willis lina-set ni nini “iko sawa.” Likiwa kimya, lina-bless desturi za zamani; liki-engageiwa, linaweza bless afya.','Rev. Willis anabless ku-seek care','Rev. Willis anabless ku-seek care — lakini Tom bado ndiye ana decision, na group ya family inaendelea ku-forward “pills zinakufanya tasa”. Sermon moja haiwezi shinda forwards mia.'],
         ['w','bl','Fake news','WhatsApp · Silas','WhatsApp','Ma-forward za Silas zinafika haraka kuliko kliniki yoyote. Fear ina-travel; correction inachelewa siku moja nyuma.','Ufake unakanushwa','Forward inakanushwa — lakini Tom bado ana decision, mimbari bado inaiita dhambi, na wiki ijayo ufake ule ule unarudi kwa forward mpya.'],
-        ['b','br','Culture','Backlash · desturi','Backlash','#MasculinitySaturday ina-reframe choice yake kama usaliti — kwa hivyo kusema kuna social cost.','Backlash online inatulia','Backlash inatulia — lakini Tom bado anasema hapana, Rev. Willis bado yuko kimya, na ma-forward zinaendelea kuja.']]
+        ['b','br','Culture','Backlash · desturi','Backlash','#MasculinitySaturday ina-reframe choice yake kama usaliti — kwa hivyo kusema kuna social cost.','Backlash ya culture inatulia','Backlash ya culture inatulia — lakini Tom bado anasema hapana, Rev. Willis bado yuko kimya, na ma-forward zinaendelea kuja.']]
   }[L];
   /* links: from, to, edge (top/left/bottom/right of the square), sentence */
   var E={
