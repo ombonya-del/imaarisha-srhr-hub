@@ -1,10 +1,11 @@
 /* ImaarishaSRHR Field Guide — service worker (offline-first) */
-const CACHE = 'imaarisha-fieldguide-v22';
+const CACHE = 'imaarisha-fieldguide-v23';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './Facilitator_Manual.pdf',
+  './Facilitator_Activities_Pack.pdf',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',

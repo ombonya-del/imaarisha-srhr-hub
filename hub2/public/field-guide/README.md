@@ -1,7 +1,7 @@
-# ImaarishaSRHR — The Field Guide (PWA)
+# ImaarishaSRHR — Changing the SRHR Conversation: A Field Guide (PWA)
 
-An interactive, offline-ready, installable web version of the Strategic Comms &
-Reframing toolkit. Eight modules (7 strategy + a full Mother & Aunty curriculum),
+An interactive, offline-ready, installable web version of *Changing the SRHR Conversation*
+(formerly the Strategic Comms & Reframing toolkit). Eight modules (7 strategy + a full Mother & Aunty curriculum),
 each ending in a working tool. Built around the Achieng family. Desktop sidebar +
 mobile bottom-nav. Placeholder illustrations — swap for the final character art later.
 
@@ -20,7 +20,7 @@ of the `<script>` in `index.html` (regenerate the QR SVGs if you change the URL)
 
 ## What's inside
 - A **Facilitator tab** (in-app quick reference) and a clickable five-session M&A curriculum.
-- `Facilitator_Manual.pdf` — the full print-ready Facilitator & Training-of-Trainers manual, linked from the Facilitator tab.
+- `Facilitator_Manual.pdf` and `Facilitator_Activities_Pack.pdf` — downloadable from the Facilitator section, and readable inside the guide (page images in `docs/manual/` and `docs/activities/`; deep links `#manual`, `#activities`). If a PDF changes, re-render its pages: `pdftoppm -r 150 -png <pdf> p` then convert to 1200px-wide WebP `p01.webp…`.
 
 ## Run locally
 Serve the folder over http (a service worker won't run from file://):
