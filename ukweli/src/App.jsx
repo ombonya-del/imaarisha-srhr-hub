@@ -10,7 +10,7 @@ import { useHashRoute, useSessionState, clearSessionDrafts, useScrollToItem, new
 import { notifyWhenAnswered, pushSupported } from './lib/push'
 import KenyaMap from './KenyaMap'
 import { startTracking, track, getCounty, setCounty as saveCounty, feedbackContext } from './lib/track'
-import { ImaarishaMedia, KnowledgeCheck } from './CampaignMedia'
+import { KnowledgeCheck, useImaarishaMedia, MediaRow } from './CampaignMedia'
 
 // ── Ukweli — youth-facing PWA. No accounts, no names, quick exit. ─────────────
 // Identity: evergreen + sophisticated. Deep forest base gives cards real
@@ -154,15 +154,18 @@ function Bolt({ size = 12, color = '#F2C75C' }) {
   )
 }
 
-const TABS = [['ask','ask'],['myths','myths'],['disinfo','disinfo'],['learn','learn'],['fika','fika']]
+// Myths live inside Trending (myths trend too): #myths still works and lights up the Trending tab.
+const TABS = [['ask','ask'],['disinfo','disinfo'],['realtalk','realtalk'],['learn','learn'],['fika','fika']]
+const navOn = (tab, id) => tab === id || (id === 'disinfo' && tab === 'myths')
 // One accent for navigation (house style: restrained palette, not a rainbow).
-const TAB_ACCENT = { ask: Y.green, myths: Y.green, disinfo: Y.green, learn: Y.green, fika: Y.green }
+const TAB_ACCENT = { ask: Y.green, myths: Y.green, disinfo: Y.green, realtalk: Y.green, learn: Y.green, fika: Y.green }
 
 // Simple line icons — replace the emoji that made the app read as templated.
 const ICONS = {
   ask:    'M4 5h16v11H9l-5 4z',
   myths:  'M13 2 4 14h7l-1 8 9-12h-7z',
   disinfo:'M5 21V4m0 0h11l-2 4 2 4H5',
+  realtalk:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5v7l6-3.5z',
   learn:  'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z',
   fika:   'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   mic:    'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
@@ -219,6 +222,10 @@ export default function App() {
     if (route.item) track('open', { tab: route.tab, item: route.item })
   }, [route.tab, route.item])
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 900)
+  // Campaign media used to sit in Learn — older share links (#learn/m-<slug>) now open Real Talk.
+  useEffect(() => {
+    if (route.tab === 'learn' && route.item && route.item.startsWith('m-')) go('realtalk', route.item, { replace:true })
+  }, [route.tab, route.item])
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 900px)')
@@ -303,7 +310,7 @@ export default function App() {
           {isDesktop && (
             <nav style={{ display:'flex', gap:7, flex:1, justifyContent:'center' }}>
               {TABS.map(([id,icon]) => {
-                const on = tab === id, acc = TAB_ACCENT[id]
+                const on = navOn(tab, id), acc = TAB_ACCENT[id]
                 return (
                   <button key={id} onClick={()=>setTab(id)} className="uk-navlink uk-press"
                     style={{ fontFamily:Y.disp, fontSize:14.5, fontWeight:600, padding:'9px 14px', borderRadius:12,
@@ -367,8 +374,10 @@ export default function App() {
         <FeedbackStrip tr={tr} sent={fbSent} onOpen={()=>setFbOpen(true)}/>
         {lang === 'sheng' && <ShengBar tr={tr}/>}
         {tab === 'ask'   && <Uliza tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
+        {(tab === 'disinfo' || tab === 'myths') && <TrendSwitch tr={tr} tab={tab} setTab={setTab}/>}
         {tab === 'myths' && <Myths tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
         {tab === 'disinfo' && <Disinfo tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
+        {tab === 'realtalk' && <RealTalk tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
         {tab === 'learn' && <Learn tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
         {tab === 'fika'  && <Fika  tr={tr} lang={lang} isDesktop={isDesktop} {...itemProps} />}
         <FeedbackPrompt tr={tr} sent={fbSent} onOpen={()=>setFbOpen(true)}/>
@@ -386,7 +395,7 @@ export default function App() {
           display:'flex', justifyContent:'space-around', gap:5,
           padding:'8px 8px calc(8px + env(safe-area-inset-bottom))', zIndex:20 }}>
           {TABS.map(([id,icon]) => {
-            const on = tab === id, acc = TAB_ACCENT[id]
+            const on = navOn(tab, id), acc = TAB_ACCENT[id]
             return (
               <button key={id} onClick={()=>setTab(id)} className="uk-press"
                 style={{ flex:1, minWidth:0, cursor:'pointer', border:'none', borderRadius:14,
@@ -1982,28 +1991,84 @@ function Block({ label, text, color }) {
 // ── What is SRHR? / SRHR Ni Nini? — the self-paced community guide at /talk/ ──
 // Same site, so the guide shares Ukweli's anonymous visitor id, partner link
 // and county; progress through its eight modules is saved on the phone.
-function TalkGuideCard({ tr }) {
+// ── Trending: what's spreading now + the myths we've busted (one tab) ─────────
+function TrendSwitch({ tr, tab, setTab }) {
+  const seg = (on) => ({ fontFamily:Y.disp, fontSize:13.5, fontWeight:600, padding:'9px 16px', borderRadius:12, cursor:'pointer',
+    border:'none', background: on ? Y.green : 'transparent', color: on ? Y.on : Y.mut, whiteSpace:'nowrap' })
+  return (
+    <div role="tablist" style={{ display:'inline-flex', gap:4, padding:4, borderRadius:16, background:Y.card, border:`1px solid ${Y.line}`, marginBottom:18 }}>
+      <button role="tab" aria-selected={tab === 'disinfo'} onClick={() => setTab('disinfo')} className="uk-press" style={seg(tab === 'disinfo')}>
+        <Icon name="disinfo" size={15} style={{ marginRight:6 }}/>{tr('trend_now')}</button>
+      <button role="tab" aria-selected={tab === 'myths'} onClick={() => setTab('myths')} className="uk-press" style={seg(tab === 'myths')}>
+        <Icon name="myths" size={15} style={{ marginRight:6 }}/>{tr('myths')}</button>
+    </div>
+  )
+}
+
+// ── Real Talk: the Imaarisha videos, the podcast, and the self-paced guide ────
+const RT_AUDIO = ['podcast_episode', 'clip', 'voice_note', 'audiogram']
+
+function RTSection({ id, img, kicker, title, sub, color, icon, children }) {
+  return (
+    <section id={id} className="uk-card" style={{ background:Y.card, border:`1px solid ${Y.line}`, borderRadius:18, overflow:'hidden', marginBottom:18 }}>
+      <div style={{ position:'relative' }}>
+        <img src={img} alt="" loading="lazy" style={{ display:'block', width:'100%', aspectRatio:'9 / 4', objectFit:'cover' }}/>
+        <div aria-hidden style={{ position:'absolute', inset:0, background:'linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.68) 100%)' }}/>
+        <span style={{ position:'absolute', left:14, bottom:12, display:'inline-flex', alignItems:'center', gap:8,
+          fontFamily:Y.sans, fontSize:11, fontWeight:800, letterSpacing:'.14em', textTransform:'uppercase', color:'#fff', textShadow:'0 1px 3px rgba(0,0,0,.7)' }}>
+          <span aria-hidden style={{ width:30, height:30, borderRadius:'50%', background:color, color:'#fff', display:'inline-flex',
+            alignItems:'center', justifyContent:'center', fontSize:13, letterSpacing:0 }}>{icon}</span>
+          {kicker}
+        </span>
+      </div>
+      <div style={{ padding:'14px 16px 16px' }}>
+        <h2 style={{ fontFamily:Y.disp, fontSize:20, fontWeight:600, color:Y.txt, margin:'0 0 4px', letterSpacing:'-.01em' }}>{title}</h2>
+        <p style={{ fontFamily:Y.sans, fontSize:13, color:Y.mut, margin:'0 0 12px', lineHeight:1.55 }}>{sub}</p>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function RealTalk({ tr, lang, isDesktop, item, setItem }) {
+  const open = item, setOpen = setItem          // open episode lives in the URL (#realtalk/m-<slug>)
+  const media = useImaarishaMedia(lang)
+  useScrollToItem(open, media !== null)
   let n = 0
   try { n = Object.keys(JSON.parse(localStorage.getItem('imaarisha_tk_done') || '{}') || {}).length } catch {}
-  const label = n >= 8 ? tr('talk_done') : n > 0 ? tr('talk_continue').replace('{n}', n) : tr('talk_start')
+  const guideLabel = n >= 8 ? tr('talk_done') : n > 0 ? tr('talk_continue').replace('{n}', n) : tr('talk_start')
+  const list = (rows) => media === null ? null : rows.length === 0
+    ? <p style={{ fontFamily:Y.sans, fontSize:13, color:Y.mut, margin:0, fontStyle:'italic' }}>{tr('rt_soon')}</p>
+    : <div style={{ display:'grid', gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr', gap:8 }}>
+        {rows.map(a => <MediaRow key={a.slug} a={a} Y={Y} tr={tr} isOpen={open === 'm-' + a.slug}
+          onToggle={() => setOpen(open === 'm-' + a.slug ? null : 'm-' + a.slug)} onCheck={() => setOpen('quiz')}/>)}
+      </div>
+  const vids = (media || []).filter(a => a.kind === 'video')
+  const pods = (media || []).filter(a => RT_AUDIO.includes(a.kind))
+
   return (
-    <a href="/talk/" onClick={() => track('open', { tab: 'learn', item: 'talk-guide' })} className="uk-card uk-press"
-      style={{ display:'flex', alignItems:'center', gap:14, textDecoration:'none', background:Y.card, border:`1px solid ${Y.line}`,
-        borderTop:`3px solid ${Y.teal}`, borderRadius:16, padding:'15px 16px', marginBottom:18, color:Y.txt }}>
-      <span aria-hidden style={{ width:48, height:48, borderRadius:14, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
-        background:Y.tint, fontSize:24 }}>🧭</span>
-      <span style={{ flex:1, minWidth:0 }}>
-        <span style={{ display:'block', fontFamily:Y.sans, fontSize:10.5, fontWeight:800, letterSpacing:'.14em', textTransform:'uppercase', color:Y.teal }}>{tr('talk_kicker')}</span>
-        <span style={{ display:'block', fontFamily:Y.disp, fontSize:18, fontWeight:600, lineHeight:1.2, marginTop:3 }}>{tr('talk_title')}</span>
-        <span style={{ display:'block', fontFamily:Y.sans, fontSize:12.5, color:Y.mut, marginTop:4, lineHeight:1.45 }}>{tr('talk_sub')}</span>
+    <div>
+      <p style={{ fontFamily:Y.sans, fontSize:13.5, color:Y.txt, opacity:.7, margin:'0 0 18px', lineHeight:1.6, fontWeight:500 }}>{tr('rt_intro')}</p>
+      <div style={{ display:'grid', gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr', gap: isDesktop ? 18 : 0, alignItems:'start' }}>
+        <RTSection id="rt-videos" img="/realtalk/videos.webp" kicker={tr('rt_videos_k')} title={tr('rt_videos_t')} sub={tr('rt_videos_s')} color={Y.coral} icon="▶">
+          {list(vids)}
+        </RTSection>
+        <RTSection id="rt-podcast" img="/realtalk/podcast.webp" kicker={tr('rt_pod_k')} title={tr('rt_pod_t')} sub={tr('rt_pod_s')} color={Y.gold} icon="🎧">
+          {list(pods)}
+        </RTSection>
+      </div>
+      <RTSection id="rt-guide" img="/realtalk/guide.webp" kicker={tr('talk_kicker')} title={tr('talk_title')} sub={tr('talk_sub')} color={Y.teal} icon="📘">
         {n > 0 && n < 8 && (
-          <span aria-hidden style={{ display:'block', height:5, borderRadius:3, background:Y.tint, marginTop:8, overflow:'hidden' }}>
+          <span aria-hidden style={{ display:'block', height:6, borderRadius:3, background:Y.tint, margin:'0 0 12px', overflow:'hidden' }}>
             <span style={{ display:'block', height:'100%', width:(n / 8 * 100) + '%', background:Y.teal }}/>
           </span>
         )}
-      </span>
-      <span style={{ fontFamily:Y.disp, fontSize:13, fontWeight:600, color:Y.on, background:Y.teal, borderRadius:20, padding:'8px 13px', whiteSpace:'nowrap', flexShrink:0 }}>{label}</span>
-    </a>
+        <a href="/talk/" onClick={() => track('open', { tab:'realtalk', item:'talk-guide' })} className="uk-press"
+          style={{ display:'inline-flex', alignItems:'center', minHeight:44, fontFamily:Y.disp, fontSize:14, fontWeight:600, color:Y.on,
+            background:Y.teal, borderRadius:22, padding:'0 18px', textDecoration:'none' }}>{guideLabel} →</a>
+      </RTSection>
+      <KnowledgeCheck Y={Y} tr={tr} lang={lang} open={open} setOpen={setOpen}/>
+    </div>
   )
 }
 
@@ -2041,8 +2106,6 @@ function Learn({ tr, lang, isDesktop, item, setItem }) {
       <p style={{ fontFamily:Y.sans, fontSize:13.5, color:Y.txt, opacity:.7, margin:'0 0 18px', lineHeight:1.6, fontWeight:500 }}>
         {tr('learn_intro')}
       </p>
-      <TalkGuideCard tr={tr}/>
-      <ImaarishaMedia Y={Y} tr={tr} lang={lang} isDesktop={isDesktop} open={open} setOpen={setOpen} onCheck={()=>setOpen('quiz')}/>
       <div style={{ display:'grid', gridTemplateColumns: isDesktop?'1fr 1fr':'1fr', gap:12 }}>
         {topics.map(topic => {
           const isOpen = open === topic.key

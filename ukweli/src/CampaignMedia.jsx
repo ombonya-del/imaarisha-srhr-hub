@@ -19,6 +19,21 @@ const isAudio = (u) => /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(u || '')
 const isPdf = (u) => /\.pdf(\?|$)/i.test(u || '')
 const fileUrl = (a) => (a.storage_path ? STORAGE + a.storage_path.replace(/^\/+/, '') : a.url)
 
+// Released items for the reader's language ('multi' shows for everyone); null while loading.
+export function useImaarishaMedia(lang) {
+  const [items, setItems] = useState(null)
+  useEffect(() => {
+    sb.from('campaign_assets')
+      .select('slug,kind,series,episode_no,title,summary,language,host,external_id,url,storage_path,duration_seconds,thumbnail_url')
+      .eq('visibility', 'public').eq('audience_facing', 'public').in('kind', PLAYABLE)
+      .order('series').order('episode_no')
+      .then(({ data }) => setItems(data || []), () => setItems([]))
+  }, [])
+  if (!items) return null
+  const mine = items.filter(a => a.language === lang || a.language === 'multi')
+  return mine.length ? mine : items
+}
+
 export function ImaarishaMedia({ Y, tr, lang, isDesktop, open, setOpen, onCheck }) {
   const [items, setItems] = useState(null)
   useEffect(() => {
@@ -61,7 +76,7 @@ export function ImaarishaMedia({ Y, tr, lang, isDesktop, open, setOpen, onCheck 
   )
 }
 
-function MediaRow({ a, Y, tr, isOpen, onToggle, onCheck }) {
+export function MediaRow({ a, Y, tr, isOpen, onToggle, onCheck }) {
   const [half, setHalf] = useState(false)
   useEffect(() => { if (isOpen) campaignEvent('asset_view', a.slug) }, [isOpen, a.slug])
   const icon = a.kind === 'video' || a.host === 'youtube' ? '▶' : a.kind === 'toolkit' ? '📘' : '🎧'

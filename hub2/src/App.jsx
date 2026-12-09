@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { sb, C, useSession, startNotifier, toast } from './lib/supabase'
 import { Toasts, Btn, inputStyle } from './lib/components'
 import { enablePush, disablePush, isPushOn, pushSupported } from './lib/push'
@@ -12,11 +12,12 @@ import Events from './screens/Events'
 import Unado from './screens/Unado'
 import Admin from './screens/Admin'
 import Campaign from './screens/Campaign'
+import FieldGuide from './screens/FieldGuide'
 
 // Each id maps to the screen that renders it.
 const SCREENS = {
   pulse: Pulse, radar: Radar, watch: Watch, forum: Forum, unado: Unado,
-  tracker: Tracker, exchange: Exchange, events: Events, campaign: Campaign, admin: Admin,
+  tracker: Tracker, exchange: Exchange, events: Events, guide: FieldGuide, campaign: Campaign, admin: Admin,
 }
 // Sub-tab labels for grouped destinations (shown in the in-page sub-nav row).
 const SUB_META = {
@@ -34,6 +35,7 @@ const NAV = [
   { id:'voices',   icon:'💬', label:'Voices',   subs:['forum','unado'] },
   { id:'exchange', icon:'⇄',  label:'Exchange', subs:['exchange'] },
   { id:'events',   icon:'📅', label:'Events',   subs:['events'] },
+  { id:'guide',    icon:'📘', label:'Field Guide', short:'Guide', subs:['guide'] },
   { id:'campaign', icon:'📢', label:'Campaign', subs:['campaign'] },
   // Admin is NOT a member-hub tab — admins use the standalone app at
   // admin.imaarishasrhr.org (hub.imaarishasrhr.org/admin.html and #admin still work).
@@ -60,6 +62,20 @@ export default function App() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [pushOn, setPushOn] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 900)
+  // The Field Guide tab fills the space between the top bar and the bottom nav, so we measure both.
+  const hdrRef = useRef(null), navRef = useRef(null)
+  const [frame, setFrame] = useState({ top:72, bottom:0 })
+  useEffect(() => {
+    const measure = () => setFrame(f => {
+      const top = 4 + (hdrRef.current?.offsetHeight || 68), bottom = navRef.current?.offsetHeight || 0
+      return f.top === top && f.bottom === bottom ? f : { top, bottom }
+    })
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ;[hdrRef.current, navRef.current].forEach(el => el && ro.observe(el))
+    return () => ro.disconnect()
+  })
 
   useEffect(() => { if (session.user) isPushOn().then(setPushOn) }, [session.user])
   const togglePush = async () => {
@@ -148,7 +164,7 @@ export default function App() {
       {inviteOpen && <InviteModal session={session} onClose={()=>setInviteOpen(false)}/>}
 
       {/* ── Top bar ── */}
-      <header style={{ position:'sticky', top:4, zIndex:10, background:'rgba(34,39,54,0.96)',
+      <header ref={hdrRef} style={{ position:'sticky', top:4, zIndex:10, background:'rgba(34,39,54,0.96)',
         backdropFilter:'blur(10px)', borderBottom:'1px solid rgba(255,255,255,0.08)',
         boxShadow:'0 2px 16px rgba(20,24,38,0.25)' }}>
         <div style={{ maxWidth: isDesktop ? 1100 : 480, margin:'0 auto', padding:'12px 16px',
@@ -174,7 +190,7 @@ export default function App() {
                     className={'navlink' + (on ? ' on' : '')}
                     style={{ fontFamily:C.sans, fontSize:13, fontWeight:800, padding:'8px 10px', whiteSpace:'nowrap',
                       border:'none', cursor:'pointer', background:'transparent', letterSpacing:'.01em' }}>
-                    {n.icon} {n.short || n.label}
+                    {n.icon} {n.label}
                   </button>
                 )
               })}
@@ -237,16 +253,20 @@ export default function App() {
             })}
           </div>
         )}
-        <Active go={navigate} session={session} eventId={eventId}/>
-        <div style={{ textAlign:'center', marginTop:28, paddingTop:14, borderTop:`1px solid ${C.line}` }}>
-          <a href="/privacy.html" target="_blank" rel="noopener noreferrer"
-            style={{ fontFamily:C.sans, fontSize:11, color:C.mut, textDecoration:'none' }}>Privacy Policy</a>
-        </div>
+        {tab === 'guide'
+          ? <FieldGuide top={frame.top} bottom={isDesktop ? 0 : frame.bottom}/>
+          : <>
+              <Active go={navigate} session={session} eventId={eventId}/>
+              <div style={{ textAlign:'center', marginTop:28, paddingTop:14, borderTop:`1px solid ${C.line}` }}>
+                <a href="/privacy.html" target="_blank" rel="noopener noreferrer"
+                  style={{ fontFamily:C.sans, fontSize:11, color:C.mut, textDecoration:'none' }}>Privacy Policy</a>
+              </div>
+            </>}
       </main>
 
       {/* ── Mobile bottom nav ── */}
       {!isDesktop && (
-        <nav style={{ position:'fixed', bottom:0, left:'50%', transform:'translateX(-50%)', width:'100%', maxWidth:480,
+        <nav ref={navRef} style={{ position:'fixed', bottom:0, left:'50%', transform:'translateX(-50%)', width:'100%', maxWidth:480,
           background:'rgba(34,39,54,0.97)', backdropFilter:'blur(10px)', borderTop:'1px solid rgba(255,255,255,0.08)',
           boxShadow:'0 -2px 16px rgba(20,24,38,0.3)',
           display:'flex', justifyContent:'space-around', padding:'6px 0 calc(6px + env(safe-area-inset-bottom))', zIndex:20 }}>

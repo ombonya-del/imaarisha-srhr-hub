@@ -12,7 +12,7 @@ import { SectionLabel, Chip, Btn, inputStyle } from './components'
 export const HUB_URL = 'https://hub.imaarishasrhr.org'
 export const UKWELI_URL = 'https://ukweli.imaarishasrhr.org'
 export const goLink = (code) => `${HUB_URL}/go/${code}`
-export const ukweliAssetUrl = (slug) => `${UKWELI_URL}/#learn/m-${slug}`
+export const ukweliAssetUrl = (slug) => `${UKWELI_URL}/#realtalk/m-${slug}`
 export const STORAGE_PUBLIC = (import.meta.env.VITE_SUPABASE_URL || '') + '/storage/v1/object/public/campaign-media/'
 export const assetFileUrl = (a) => a.storage_path ? STORAGE_PUBLIC + a.storage_path.replace(/^\/+/, '') : a.url
 export const youtubeUrl = (a) => a.host === 'youtube' && a.external_id ? `https://www.youtube.com/watch?v=${a.external_id}` : null

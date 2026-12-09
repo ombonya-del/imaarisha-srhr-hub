@@ -7,6 +7,9 @@ import { MetricsForm, TrainingForm, KIND_LABEL, LANG_LABEL, assetFileUrl, youtub
 // Campaign Kit (released media and its cut-downs), your own tracked links,
 // the monthly report, the myths we're countering, and the campaign pulse.
 
+// The two guides live elsewhere: the orgs guide has its own Field Guide tab, and the
+// community guide (What is SRHR?) is youth-facing, inside UkweliSRHR. Campaign keeps only their numbers.
+const GUIDE_SLUGS = ['field-guide', 'what-is-srhr']
 const fmt = (n) => n == null ? '—' : Number(n).toLocaleString('en-KE')
 const card = (c = C.gold) => ({ background:C.card, border:`1px solid ${C.line}`, borderLeft:`3px solid ${c}`, borderRadius:12, padding:14, marginBottom:10 })
 const ttl = { fontFamily:C.sans, fontSize:14, fontWeight:800, color:C.txt, margin:'0 0 2px', overflowWrap:'anywhere' }
@@ -27,7 +30,7 @@ export default function Campaign({ session }) {
   useEffect(() => {
     sb.rpc('campaign_public_pulse').then(({ data }) => setPulse(data || null))
     sb.from('campaign_assets').select('*').in('visibility', ['test','public']).eq('review_status', 'approved')
-      .order('series', { nullsFirst:true }).order('episode_no').then(({ data }) => setAssets(data || []))
+      .order('series', { nullsFirst:true }).order('episode_no').then(({ data }) => setAssets((data || []).filter(a => !GUIDE_SLUGS.includes(a.slug))))
     sb.from('campaign_myths').select('*').order('myth_of_month', { ascending:false, nullsFirst:false }).then(({ data }) => setMyths(data || []))
     if (session?.user) sb.from('campaign_voices').select('*').eq('contact_user_id', session.user.id).maybeSingle().then(({ data }) => {
       setVoice(data || null)
@@ -45,14 +48,14 @@ export default function Campaign({ session }) {
     const l = linkFor(a)
     if (l) return goLink(l.code)
     if (a.audience_facing !== 'public') return null
-    return voice ? `${UKWELI_URL}/?ref=${voice.code}#learn/m-${a.slug}` : ukweliAssetUrl(a.slug)
+    return voice ? `${UKWELI_URL}/?ref=${voice.code}#realtalk/m-${a.slug}` : ukweliAssetUrl(a.slug)
   }
   const thisMonth = myths.find(m => m.myth_of_month && m.myth_of_month.slice(0, 7) === new Date().toISOString().slice(0, 7))
 
   return (
     <div>
       <ScreenTitle kicker="📢 Digital campaign · #ImaarishaSRHR" title="Campaign" accent={C.coral}
-        sub="The Imaarisha videos, Conversations episodes and field guide — ready to share in your own words, with links that show what your sharing achieves."/>
+        sub="The Imaarisha videos and Conversations episodes — ready to share in your own words, with links that show what your sharing achieves."/>
 
       {pulse && (
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:10, marginBottom:20 }}>
@@ -104,7 +107,7 @@ export default function Campaign({ session }) {
       <div style={{ ...card(C.sky), marginBottom:20 }}>
         <SectionLabel color={C.sky}>Trainings with the field guide</SectionLabel>
         <p style={meta}>Ran a ToT, a facilitator-led session or a community session with <i>Changing the SRHR Conversation</i>? Log it — numbers only, no names — and it counts towards the campaign once the team has checked it.
-          {' '}<a href="/field-guide/" target="_blank" rel="noopener" style={{ color:C.sky, fontWeight:800 }}>Open the field guide ↗</a></p>
+          {' '}<a href="#guide" style={{ color:C.sky, fontWeight:800 }}>Open the Field Guide tab →</a></p>
         <Btn small onClick={() => setTraining(!training)}>{training ? 'Close' : '📝 Log a training'}</Btn>
         {training && <div style={{ marginTop:10 }}><TrainingForm orgName={voice?.voice_type === 'partner_org' ? voice.display_name : ''} onDone={() => setTraining(false)}/></div>}
       </div>

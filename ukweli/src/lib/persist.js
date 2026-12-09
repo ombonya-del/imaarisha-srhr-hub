@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react'
 // the same tab, but vanish when the tab is closed or Quick Exit is pressed — a
 // half-typed SRHR question should never sit on a shared phone indefinitely.
 
-export const TAB_IDS = ['ask', 'myths', 'disinfo', 'learn', 'fika']
+export const TAB_IDS = ['ask', 'myths', 'disinfo', 'realtalk', 'learn', 'fika']
 const PREFIX = 'uk:'
 
 const readHash = () => {
