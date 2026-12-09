@@ -488,17 +488,18 @@ function VoicePanel({ v, links, stats, assets, members, onChange }) {
 // 3. REPORTS — platform numbers, partner check-ins, message tests
 // ══════════════════════════════════════════════════════════════════════════
 export function CampaignReports() {
-  const [tab, setTab] = useState('numbers')
+  const [tab, setTab] = useState('trainings')
   return (
     <div>
       <SectionLabel color={C.lilac}>Reports</SectionLabel>
       <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:14 }}>
-        {[['numbers','Platform numbers'],['checkins','Partner check-ins'],['tests','Message tests']].map(([k, l]) =>
+        {[['trainings','Trainings'],['numbers','Platform numbers'],['checkins','Partner check-ins'],['tests','Message tests']].map(([k, l]) =>
           <Chip key={k} active={tab === k} color={C.lilac} onClick={() => setTab(k)}>{l}</Chip>)}
       </div>
       {tab === 'numbers' && <Numbers/>}
       {tab === 'checkins' && <Checkins/>}
       {tab === 'tests' && <Tests/>}
+      {tab === 'trainings' && <Trainings/>}
     </div>
   )
 }
@@ -603,7 +604,7 @@ export function MetricsForm({ source, voiceId, onDone }) {
         ))}
         <Field label="Average completion %"><input inputMode="decimal" value={f.completion_rate} onChange={e => setF({ ...f, completion_rate:e.target.value })} placeholder="—" style={inputStyle}/></Field>
       </div>
-      <Field label="Screenshots of your analytics (they stay private to the CoMeT team)">
+      <Field label="Screenshots of your analytics (they stay private to the ImaarishaSRHR team)">
         <input type="file" accept="image/*,.pdf" multiple onChange={e => setFiles([...(e.target.files || [])].slice(0, 6))} style={{ fontFamily:C.sans, fontSize:12, marginBottom:10 }}/></Field>
       <Field label="Anything worth knowing (comments, questions people asked, pushback)">
         <textarea value={f.notes} onChange={e => setF({ ...f, notes:e.target.value })} rows={2} style={{ ...inputStyle, resize:'vertical' }}/></Field>
@@ -728,6 +729,118 @@ function Tests() {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// TRAININGS — logged from the orgs field guide (anyone) or the hub (members)
+// ══════════════════════════════════════════════════════════════════════════
+export const COUNTIES = ['Baringo','Bomet','Bungoma','Busia','Elgeyo-Marakwet','Embu','Garissa','Homa Bay','Isiolo','Kajiado','Kakamega','Kericho','Kiambu','Kilifi','Kirinyaga','Kisii','Kisumu','Kitui','Kwale','Laikipia','Lamu','Machakos','Makueni','Mandera','Marsabit','Meru','Migori','Mombasa',"Murang'a",'Nairobi','Nakuru','Nandi','Narok','Nyamira','Nyandarua','Nyeri','Samburu','Siaya','Taita-Taveta','Tana River','Tharaka-Nithi','Trans Nzoia','Turkana','Uasin Gishu','Vihiga','Wajir','West Pokot']
+export const TRAINING_TYPES = [['tot','Training of trainers (ToT)'],['facilitator_session','Facilitator-led session'],['community_session','Community session'],['other','Other']]
+const TT_LABEL = Object.fromEntries(TRAINING_TYPES)
+const PEOPLE = [['women','Women (18+)'],['men','Men (18+)'],['girls','Girls (under 18)'],['boys','Boys (under 18)']]
+
+export function TrainingForm({ orgName = '', onDone }) {
+  const today = new Date().toISOString().slice(0, 10)
+  const blank = { org_name: orgName, training_type: 'tot', start_date: '', end_date: '', county: '', location: '', modules: [],
+    women: '', men: '', girls: '', boys: '', new_tots: '', notes: '' }
+  const [f, setF] = useState(blank)
+  const [busy, setBusy] = useState(false)
+  const n = (v) => Math.max(0, parseInt(v, 10) || 0)
+  const people = n(f.women) + n(f.men) + n(f.girls) + n(f.boys)
+  const send = async () => {
+    if (!f.org_name.trim() || !f.start_date || !f.county) { toast('Organisation, date and county are needed', 'red'); return }
+    if (people < 1) { toast('Add the number of participants', 'red'); return }
+    setBusy(true)
+    const { error } = await sb.rpc('submit_training', { p: { ...f, modules: f.modules.map(String), women: n(f.women), men: n(f.men),
+      girls: n(f.girls), boys: n(f.boys), new_tots: n(f.new_tots), source: 'hub' } })
+    setBusy(false)
+    if (error) { toast(errMsg(error), 'red'); return }
+    toast('✓ Training logged — the team will review it', 'green'); setF({ ...blank }); onDone && onDone()
+  }
+  return (
+    <div style={card(C.sky)}>
+      <div style={grid2}>
+        <Field label="Organisation"><input value={f.org_name} onChange={e => setF({ ...f, org_name: e.target.value })} style={inputStyle}/></Field>
+        <Field label="Type of training"><Select value={f.training_type} onChange={v => setF({ ...f, training_type: v })} options={TRAINING_TYPES}/></Field>
+        <Field label="Date (first day)"><input type="date" max={today} value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} style={inputStyle}/></Field>
+        <Field label="Last day (if longer)"><input type="date" max={today} value={f.end_date} onChange={e => setF({ ...f, end_date: e.target.value })} style={inputStyle}/></Field>
+        <Field label="County"><Select value={f.county} onChange={v => setF({ ...f, county: v || '' })} placeholder="Choose…" options={COUNTIES.map(c => [c, c])}/></Field>
+        <Field label="Place / venue"><input value={f.location} onChange={e => setF({ ...f, location: e.target.value })} style={inputStyle}/></Field>
+      </div>
+      <span style={lbl}>Modules covered</span>
+      <MultiChips value={f.modules.map(String)} options={[1,2,3,4,5,6,7,8].map(m => [String(m), 'Module ' + m])} onChange={v => setF({ ...f, modules: v })} color={C.mint}/>
+      <span style={lbl}>Participants — numbers only, no names</span>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(120px, 1fr))', gap:'0 10px' }}>
+        {PEOPLE.map(([k, l]) => <Field key={k} label={l}><input inputMode="numeric" value={f[k]} placeholder="0" onChange={e => setF({ ...f, [k]: e.target.value })} style={inputStyle}/></Field>)}
+        <Field label="New trainers certified"><input inputMode="numeric" value={f.new_tots} placeholder="0" onChange={e => setF({ ...f, new_tots: e.target.value })} style={inputStyle}/></Field>
+      </div>
+      <p style={{ ...meta, marginTop:-2 }}>{people} participant{people === 1 ? '' : 's'}. Sessions with under-18s need your organisation’s own consent and safeguarding arrangements.</p>
+      <Field label="Anything worth knowing"><textarea rows={2} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} style={{ ...inputStyle, resize:'vertical' }}/></Field>
+      <Btn disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Log training'}</Btn>
+    </div>
+  )
+}
+
+function Trainings() {
+  const [rows, setRows] = useState(null)
+  const [filter, setFilter] = useState('submitted')
+  const [adding, setAdding] = useState(false)
+  const load = async () => {
+    const { data, error } = await sb.from('campaign_trainings').select('*').order('start_date', { ascending:false }).limit(500)
+    if (error) { toast(errMsg(error), 'red'); setRows([]); return }
+    setRows(data || [])
+  }
+  useEffect(() => { load() }, [])
+  const review = async (r, status) => {
+    const note = status === 'rejected' ? window.prompt('Reason (kept for the record, not shown publicly):', r.review_note || '') : null
+    if (status === 'rejected' && note === null) return
+    const { data: { user } } = await sb.auth.getUser()
+    const { error } = await sb.from('campaign_trainings').update({ status, review_note: note || r.review_note,
+      verified_by: status === 'verified' ? user?.id : null, verified_at: status === 'verified' ? new Date().toISOString() : null }).eq('id', r.id)
+    if (error) toast(errMsg(error), 'red'); else { toast(status === 'verified' ? '✓ Verified — it now counts' : 'Marked as not counted', status === 'verified' ? 'green' : 'gold'); load() }
+  }
+  const list = (rows || []).filter(r => filter === 'all' || r.status === filter)
+  const count = (st) => (rows || []).filter(r => r.status === st).length
+  return (
+    <div>
+      <p style={{ ...meta, fontSize:12.5, lineHeight:1.6, maxWidth:640 }}>
+        Trainings come in from the orgs field guide (any organisation, no login) and from members’ Campaign tab. Check each one —
+        a quick call or email if the numbers look unusual — then verify it. Only verified trainings reach the dashboard and the donor report.
+      </p>
+      <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center', marginBottom:12 }}>
+        {[['submitted','To review'],['verified','Verified'],['rejected','Not counted'],['all','All']].map(([k, l]) =>
+          <Chip key={k} active={filter === k} color={C.lilac} onClick={() => setFilter(k)}>{l} ({k === 'all' ? (rows || []).length : count(k)})</Chip>)}
+        <span style={{ flex:1 }}/>
+        <Btn small onClick={() => setAdding(!adding)}>{adding ? 'Close' : '＋ Log a training'}</Btn>
+      </div>
+      {adding && <TrainingForm onDone={() => { setAdding(false); load() }}/>}
+      {rows === null && <Empty>Loading…</Empty>}
+      {rows && list.length === 0 && <Empty>Nothing here.</Empty>}
+      {list.map(r => {
+        const total = r.men + r.women + r.boys + r.girls
+        return (
+          <div key={r.id} style={card(r.status === 'verified' ? C.mint : r.status === 'rejected' ? C.mut : C.gold)}>
+            <div style={{ display:'flex', gap:10, alignItems:'flex-start', flexWrap:'wrap' }}>
+              <div style={{ flex:1, minWidth:220 }}>
+                <p style={ttl}>{r.org_name} · {TT_LABEL[r.training_type] || r.training_type}</p>
+                <p style={meta}>{r.start_date}{r.end_date && r.end_date !== r.start_date ? ' → ' + r.end_date : ''} · {r.county}{r.location ? ' · ' + r.location : ''} · via {r.source === 'guide' ? 'field guide' : r.source}</p>
+                <p style={{ ...meta, color:C.txt }}><b>{total}</b> people — women {r.women}, men {r.men}, girls {r.girls}, boys {r.boys}{r.new_tots ? ` · ${r.new_tots} new trainers` : ''}
+                  {(r.modules || []).length ? ` · modules ${r.modules.join(', ')}` : ''}</p>
+                {(r.reporter_name || r.reporter_email) && <p style={meta}>Reported by {r.reporter_name || ''}{r.reporter_email ? ` <${r.reporter_email}>` : ''}</p>}
+                {r.notes && <p style={{ ...meta, fontStyle:'italic' }}>“{r.notes}”</p>}
+                {r.review_note && <p style={{ ...meta, color:C.coral }}>Review note: {r.review_note}</p>}
+              </div>
+              <div style={{ display:'flex', gap:6, flexShrink:0 }}>
+                {r.status !== 'verified' && <Btn small color={C.mint} onClick={() => review(r, 'verified')}>Verify</Btn>}
+                {r.status !== 'rejected' && <Btn small ghost onClick={() => review(r, 'rejected')}>Don’t count</Btn>}
+                {r.status !== 'submitted' && <Btn small ghost onClick={() => review(r, 'submitted')}>Back to review</Btn>}
+              </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -930,11 +1043,15 @@ export function CampaignDashboard() {
       q('campaign_kpi_interactions'), q('campaign_kpi_totals'), q('campaign_kpi_knowledge'),
       q('campaign_kpi_rapid_response'), q('campaign_kpi_partners_monthly', 'month'), q('campaign_kpi_share_of_voice', 'month'),
       q('campaign_kpi_links'), q('campaign_kpi_interactions_monthly', 'month'), q('campaign_kpi_reach_monthly', 'month'), q('campaign_kpi_assets'),
-    ]).then(([i, t, k, r, p, s, l, im, rm, as]) => {
+      q('campaign_kpi_trainings'), q('campaign_kpi_trainings_county'),
+      sb.rpc('guide_report', { p_guide:'community', p_from:'2026-01-01', p_to:new Date().toISOString().slice(0, 10) }),
+      sb.rpc('guide_report', { p_guide:'orgs', p_from:'2026-01-01', p_to:new Date().toISOString().slice(0, 10) }),
+    ]).then(([i, t, k, r, p, s, l, im, rm, as, tr, tc, gc, go]) => {
       const e = [i, t].find(x => x.error)
       if (e) { setErr(errMsg(e.error)); return }
       setD({ i: i.data?.[0] || {}, t: t.data?.[0] || {}, k: k.data || [], r: r.data || [], p: p.data || [], s: s.data || [],
-        l: (l.data || []).sort((a, b) => (b.clicks || 0) - (a.clicks || 0)), im: im.data || [], rm: rm.data || [], as: as.data || [] })
+        l: (l.data || []).sort((a, b) => (b.clicks || 0) - (a.clicks || 0)), im: im.data || [], rm: rm.data || [], as: as.data || [],
+        tr: tr.data?.[0] || null, tc: tc.data || [], gc: gc.data || null, go: go.data || null })
     })
   }, [])
   if (err) return <p style={{ ...meta, color:C.coral }}>{err}</p>
@@ -958,6 +1075,10 @@ export function CampaignDashboard() {
     d.r.forEach(x => rows.push(['rapid response', x.claim_summary, x.hours_to_counter ?? 'open', '48h']))
     d.rm.forEach(x => rows.push(['reach', `${x.month} · ${x.platform} · ${x.source}`, x.impressions ?? x.views ?? '', '']))
     d.l.forEach(x => rows.push(['links', `${x.voice || ''} · ${x.code}`, x.clicks, '']))
+    if (d.tr) ['trainings','tot_trainings','facilitator_sessions','community_sessions','participants','women','men','girls','boys','new_tots','counties','organisations'].forEach(k => rows.push(['trainings (verified)', k, d.tr[k], '']))
+    d.tc.forEach(x => rows.push(['trainings by county', x.county, `${x.participants} people in ${x.trainings} trainings (W ${x.women} M ${x.men} G ${x.girls} B ${x.boys})`, '']))
+    ;[['What is SRHR? (community)', d.gc], ['Orgs field guide', d.go]].forEach(([n, g]) => g && Object.entries(g.totals).forEach(([k, v]) => rows.push([n, k, v, ''])))
+    ;(d.gc?.counties || []).forEach(x => rows.push(['What is SRHR? by county', x.county, `${x.learners} learners, ${x.completed} completed`, '']))
     const csv = rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }).join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }))
@@ -999,6 +1120,45 @@ export function CampaignDashboard() {
         <Tile label="Surges answered ≤48h" value={countered.filter(x => x.within_48h).length} note={`of ${countered.length} countered · ${d.r.length - countered.length} open`}/>
         <Tile label="Partners distributing" value={latestP?.partners_distributing ?? null} target={8} note={latestP ? latestP.month.slice(0, 7) : 'No check-ins yet'}/>
       </div>
+
+      <p style={lbl}>Trainings with the orgs guide (verified)</p>
+      <div style={gridT}>
+        <Tile label="People trained" value={d.tr?.participants ?? null} color={C.gold}
+          note={d.tr ? `Women ${fmt(d.tr.women)} · men ${fmt(d.tr.men)} · girls ${fmt(d.tr.girls)} · boys ${fmt(d.tr.boys)}` : 'Trainings update not run yet'}/>
+        <Tile label="Trainings held" value={d.tr?.trainings ?? null}
+          note={d.tr ? `${fmt(d.tr.tot_trainings)} ToT · ${fmt(d.tr.facilitator_sessions)} facilitator-led · ${fmt(d.tr.community_sessions)} community` : ''}/>
+        <Tile label="New trainers (ToT)" value={d.tr?.new_tots ?? null} color={C.mint}/>
+        <Tile label="Counties reached" value={d.tr?.counties ?? null} note={d.tr ? `${fmt(d.tr.organisations)} organisations · ${fmt(d.tr.awaiting_review)} awaiting review` : ''}/>
+      </div>
+      {d.tc.length > 0 && (
+        <div style={{ marginBottom:18 }}>
+          {d.tc.slice(0, 12).map(x => (
+            <div key={x.county} style={{ display:'flex', gap:8, padding:'5px 0', borderBottom:`1px solid ${C.line}`, fontFamily:C.sans, fontSize:12.5 }}>
+              <span style={{ flex:1 }}><b>{x.county}</b></span>
+              <span style={{ color:C.mut }}>{fmt(x.trainings)} trainings · {fmt(x.participants)} people (W {fmt(x.women)} · M {fmt(x.men)} · G {fmt(x.girls)} · B {fmt(x.boys)})</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p style={lbl}>Self-learning — the two guides</p>
+      <div style={gridT}>
+        <Tile label="What is SRHR? — learners" value={d.gc?.totals?.visitors ?? null} color={C.sky}
+          note={d.gc ? `${fmt(d.gc.totals.started)} opened a module · ${fmt(d.gc.totals.halfway)} halfway` : 'Guides update not run yet'}/>
+        <Tile label="What is SRHR? — completed" value={d.gc?.totals?.completed ?? null} color={C.mint} note="Explored all 8 tools"/>
+        <Tile label="Orgs guide — visitors" value={d.go?.totals?.visitors ?? null}
+          note={d.go ? `${fmt(d.go.totals.completed)} completed · ${fmt(d.go.totals.downloads)} downloads` : ''}/>
+      </div>
+      {d.gc?.modules?.length > 0 && (
+        <div style={{ marginBottom:18 }}>
+          {d.gc.modules.map(m => (
+            <div key={m.module} style={{ display:'flex', gap:8, padding:'4px 0', borderBottom:`1px solid ${C.line}`, fontFamily:C.sans, fontSize:12.5 }}>
+              <span style={{ flex:1 }}>Module {m.module}</span>
+              <span style={{ color:C.mut }}>{fmt(m.opened)} opened · {fmt(m.tool_done)} explored the tool</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <p style={lbl}>Top links</p>
       {d.l.slice(0, 10).map(x => (

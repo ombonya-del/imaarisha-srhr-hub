@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { sb, C, toast, timeAgo } from '../lib/supabase'
 import { ScreenTitle, SectionLabel, Chip, Btn, inputStyle } from '../lib/components'
-import { MetricsForm, KIND_LABEL, LANG_LABEL, assetFileUrl, youtubeUrl, ukweliAssetUrl, goLink, copyText, UKWELI_URL } from '../lib/campaign'
+import { MetricsForm, TrainingForm, KIND_LABEL, LANG_LABEL, assetFileUrl, youtubeUrl, ukweliAssetUrl, goLink, copyText, UKWELI_URL } from '../lib/campaign'
 
 // ── 📢 Campaign — the partner & influencer side of the digital campaign ──────
 // Campaign Kit (released media and its cut-downs), your own tracked links,
@@ -22,6 +22,7 @@ export default function Campaign({ session }) {
   const [lang, setLang] = useState('all')
   const [openM, setOpenM] = useState(null)
   const [report, setReport] = useState(false)
+  const [training, setTraining] = useState(false)
 
   useEffect(() => {
     sb.rpc('campaign_public_pulse').then(({ data }) => setPulse(data || null))
@@ -56,7 +57,7 @@ export default function Campaign({ session }) {
       {pulse && (
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:10, marginBottom:20 }}>
           {[['People engaged', pulse.people_engaged], ['Impressions (verified)', pulse.impressions], ['Active voices', pulse.active_voices],
-            ['Myths countered', pulse.myths_countered], ['Resources released', pulse.resources_public]].map(([l, v]) => (
+            ['Myths countered', pulse.myths_countered], ['People trained', pulse.people_trained], ['Resources released', pulse.resources_public]].map(([l, v]) => (
             <div key={l} style={{ background:C.card, border:`1px solid ${C.line}`, borderRadius:12, padding:'10px 12px' }}>
               <p style={{ ...lbl, margin:0 }}>{l}</p>
               <p style={{ fontFamily:C.serif, fontSize:28, fontWeight:700, color:C.txt, margin:0, lineHeight:1.15 }}>{fmt(v)}</p>
@@ -78,7 +79,7 @@ export default function Campaign({ session }) {
         <div style={{ ...card(C.mint), marginBottom:20 }}>
           <SectionLabel color={C.mint}>Your campaign links · {voice.display_name}</SectionLabel>
           <p style={meta}>Use these instead of plain links — they’re how we count what your posts achieve. Same content, your own link.</p>
-          {links.length === 0 && <p style={meta}>No links yet — the CoMeT team will add them. Meanwhile, the share buttons below already carry your code.</p>}
+          {links.length === 0 && <p style={meta}>No links yet — the ImaarishaSRHR team will add them. Meanwhile, the share buttons below already carry your code.</p>}
           {links.map(l => {
             const a = (assets || []).find(x => x.id === l.asset_id)
             return (
@@ -99,6 +100,14 @@ export default function Campaign({ session }) {
             : <div style={{ marginTop:10 }}><MetricsForm source={voice.voice_type === 'radio_station' ? 'radio_report' : 'influencer_report'} voiceId={voice.id} onDone={() => setReport(false)}/></div>)}
         </div>
       )}
+
+      <div style={{ ...card(C.sky), marginBottom:20 }}>
+        <SectionLabel color={C.sky}>Trainings with the field guide</SectionLabel>
+        <p style={meta}>Ran a ToT, a facilitator-led session or a community session with <i>Changing the SRHR Conversation</i>? Log it — numbers only, no names — and it counts towards the campaign once the team has checked it.
+          {' '}<a href="/field-guide/" target="_blank" rel="noopener" style={{ color:C.sky, fontWeight:800 }}>Open the field guide ↗</a></p>
+        <Btn small onClick={() => setTraining(!training)}>{training ? 'Close' : '📝 Log a training'}</Btn>
+        {training && <div style={{ marginTop:10 }}><TrainingForm orgName={voice?.voice_type === 'partner_org' ? voice.display_name : ''} onDone={() => setTraining(false)}/></div>}
+      </div>
 
       <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginBottom:10 }}>
         <SectionLabel color={C.gold}>Campaign kit</SectionLabel>

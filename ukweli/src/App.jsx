@@ -1979,6 +1979,34 @@ function Block({ label, text, color }) {
   )
 }
 
+// ── What is SRHR? / SRHR Ni Nini? — the self-paced community guide at /talk/ ──
+// Same site, so the guide shares Ukweli's anonymous visitor id, partner link
+// and county; progress through its eight modules is saved on the phone.
+function TalkGuideCard({ tr }) {
+  let n = 0
+  try { n = Object.keys(JSON.parse(localStorage.getItem('imaarisha_tk_done') || '{}') || {}).length } catch {}
+  const label = n >= 8 ? tr('talk_done') : n > 0 ? tr('talk_continue').replace('{n}', n) : tr('talk_start')
+  return (
+    <a href="/talk/" onClick={() => track('open', { tab: 'learn', item: 'talk-guide' })} className="uk-card uk-press"
+      style={{ display:'flex', alignItems:'center', gap:14, textDecoration:'none', background:Y.card, border:`1px solid ${Y.line}`,
+        borderTop:`3px solid ${Y.teal}`, borderRadius:16, padding:'15px 16px', marginBottom:18, color:Y.txt }}>
+      <span aria-hidden style={{ width:48, height:48, borderRadius:14, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
+        background:Y.tint, fontSize:24 }}>🧭</span>
+      <span style={{ flex:1, minWidth:0 }}>
+        <span style={{ display:'block', fontFamily:Y.sans, fontSize:10.5, fontWeight:800, letterSpacing:'.14em', textTransform:'uppercase', color:Y.teal }}>{tr('talk_kicker')}</span>
+        <span style={{ display:'block', fontFamily:Y.disp, fontSize:18, fontWeight:600, lineHeight:1.2, marginTop:3 }}>{tr('talk_title')}</span>
+        <span style={{ display:'block', fontFamily:Y.sans, fontSize:12.5, color:Y.mut, marginTop:4, lineHeight:1.45 }}>{tr('talk_sub')}</span>
+        {n > 0 && n < 8 && (
+          <span aria-hidden style={{ display:'block', height:5, borderRadius:3, background:Y.tint, marginTop:8, overflow:'hidden' }}>
+            <span style={{ display:'block', height:'100%', width:(n / 8 * 100) + '%', background:Y.teal }}/>
+          </span>
+        )}
+      </span>
+      <span style={{ fontFamily:Y.disp, fontSize:13, fontWeight:600, color:Y.on, background:Y.teal, borderRadius:20, padding:'8px 13px', whiteSpace:'nowrap', flexShrink:0 }}>{label}</span>
+    </a>
+  )
+}
+
 // ── Learn: real SRHR explainers (from lib/learn.js) ──────────────────────────
 function Learn({ tr, lang, isDesktop, item, setItem }) {
   const open = item, setOpen = setItem          // open topic lives in the URL (#learn/<topic>)
@@ -2013,6 +2041,7 @@ function Learn({ tr, lang, isDesktop, item, setItem }) {
       <p style={{ fontFamily:Y.sans, fontSize:13.5, color:Y.txt, opacity:.7, margin:'0 0 18px', lineHeight:1.6, fontWeight:500 }}>
         {tr('learn_intro')}
       </p>
+      <TalkGuideCard tr={tr}/>
       <ImaarishaMedia Y={Y} tr={tr} lang={lang} isDesktop={isDesktop} open={open} setOpen={setOpen} onCheck={()=>setOpen('quiz')}/>
       <div style={{ display:'grid', gridTemplateColumns: isDesktop?'1fr 1fr':'1fr', gap:12 }}>
         {topics.map(topic => {

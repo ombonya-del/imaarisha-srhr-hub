@@ -1,4 +1,15 @@
-# ImaarishaSRHR — Changing the SRHR Conversation: A Field Guide (PWA)
+# ImaarishaSRHR — Changing the SRHR Conversation: A Field Guide for SRHR Orgs (PWA)
+
+> **One source, two guides.** This file is the single source for both guides:
+> - **Changing the SRHR Conversation — A Field Guide for SRHR Orgs** (this folder, `hub.imaarishasrhr.org/field-guide/`): facilitator version, with activities, documents and the *Log a training* form.
+> - **What is SRHR? / SRHR Ni Nini? / SRHR Ni?** (`ukweli/public/talk/`, served at `ukweli.imaarishasrhr.org/talk/`): community version, generated from this file.
+>
+> After editing `index.html` here, rebuild the community guide from the repo root:
+>
+>     python3 scripts/build_talk_guide.py
+>
+> Then commit both folders. Never edit `ukweli/public/talk/` by hand — it is overwritten on every build.
+> Both guides record anonymous learning progress (visit, modules opened, tools explored, completion) through `log_guide_event`; see the Campaign dashboard → Self-learning.
 
 An interactive, offline-ready, installable web version of *Changing the SRHR Conversation*
 (formerly the Strategic Comms & Reframing toolkit). Eight modules (7 strategy + a full Mother & Aunty curriculum),
