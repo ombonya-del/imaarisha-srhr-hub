@@ -46,19 +46,6 @@ rep('"Ku-change Conversation ya SRHR"', json.dumps(NAMES['sheng'], ensure_ascii=
 rep('<span class="bs1">Changing the SRHR Conversation</span><span class="bs2">A Field Guide</span>',
     f'<span class="bs1">{NAMES["en"]}</span><span class="bs2">{SUBS["en"]}</span>', 2)
 
-# Pointer back to the orgs guide (replaces "share with communities")
-OTHER_EN = (f'Running sessions or trainings? Use <a href="{HUB_GUIDE}" target="_blank" rel="noopener">Changing the SRHR Conversation</a> '
-            '— the full facilitator guide for SRHR organisations, with activities for every module.')
-OTHER_SW = (f'Unaendesha vikao au mafunzo? Tumia <a href="{HUB_GUIDE}" target="_blank" rel="noopener">Changing the SRHR Conversation</a> '
-            '— mwongozo kamili wa mwezeshaji kwa mashirika ya SRHR, wenye shughuli kwa kila moduli.')
-OTHER_SH = (f'Una-run sessions ama trainings? Tumia <a href="{HUB_GUIDE}" target="_blank" rel="noopener">Changing the SRHR Conversation</a> '
-            '— guide kamili ya facilitator kwa ma-org za SRHR, iko na activities kwa kila module.')
-s = re.sub(r'(<p class="otherguide" id="otherguide">).*?(</p>)', lambda m: m.group(1) + OTHER_EN + m.group(2), s, count=1, flags=re.S)
-s = re.sub(r'\["#otherguide", "Unashiriki[^\]]*\]', '["#otherguide", ' + json.dumps(OTHER_SW, ensure_ascii=False) + ']', s, count=1)
-s = re.sub(r'\["#otherguide", "Una-share[^\]]*\]', '["#otherguide", ' + json.dumps(OTHER_SH, ensure_ascii=False) + ']', s, count=1)
-
-rep('<section class="hero" id="home">', '<section class="hero" id="home"><a class="uk-back" href="/#learn" id="ukback">← UkweliSRHR</a>')
-
 # Opening paragraph written for a community reader (all three languages)
 LEDE = {'en': 'Eight short modules built around the <b>Achieng family</b> — a family like many in Kenya. Each one opens on a scene you will recognise and ends in a tool you can try. Go at your own pace; your progress saves on your phone, and it works offline.',
         'sw': 'Moduli nane fupi zilizojengwa kuzunguka <b>familia ya Achieng</b> — familia kama nyingi nchini Kenya. Kila moja inaanza na tukio utakalolitambua na kuishia na zana unayoweza kujaribu. Jifunze kwa kasi yako; maendeleo yako huhifadhiwa kwenye simu yako, na hufanya kazi bila mtandao.',
@@ -77,6 +64,69 @@ def set_row(arr, sel, html):
     s = s[:j] + json.dumps(html, ensure_ascii=False) + s[end + 1:]
 set_row('CHROME_SW', '.hero .lede', LEDE['sw'])
 set_row('CHROME_SH', '.hero .lede', LEDE['sheng'])
+
+# ── Community guide = the story only: opening, eight modules, cast, progress ──
+# Everything for organisations is removed (not just hidden).
+def cut(start_marker, end_marker, inclusive_end=True, required=True):
+    global s
+    i = s.find(start_marker)
+    if i < 0:
+        if required: sys.exit(f'build_talk_guide: {start_marker[:60]!r} not found')
+        return
+    j = s.find(end_marker, i)
+    if j < 0: sys.exit(f'build_talk_guide: end of {start_marker[:40]!r} not found')
+    s = s[:i] + s[j + (len(end_marker) if inclusive_end else 0):]
+cut('<section id="facilitator">', '</section>')                     # facilitator section, documents, training form
+cut('<div class="audhint" id="audhint">', '<div class="langtoggle" id="langtoggle"', inclusive_end=False)  # version picker + pointer
+cut('<div class="docview" id="docview"', '</script>')               # document reader + its script
+s = re.sub(r'<button class="navitem" data-jump="facilitator">.*?</button>\s*', '', s, flags=re.S)
+s = re.sub(r'<button data-jump="facilitator">.*?</button>\s*', '', s, flags=re.S)
+
+# Module kickers and titles written for a community reader
+TITLES = {
+ 'en': [('The System','One girl, four forces','Her world','One girl, four forces'),
+        ('Disinformation','An environment tilted against health','Myths','Why SRHR myths spread so fast'),
+        ('Culture &amp; Patriarchy','A structure, not a bag of bad attitudes','Culture &amp; family','More than bad attitudes'),
+        ('Reframing','The audience is not where the sector is','Talking','How to talk so people listen'),
+        ('What Works','Proof points your strategy can stand on','What helps','What really makes a difference'),
+        ('The Operating System','From a guide to five habits','Everyday habits','Five habits that keep the truth moving'),
+        ('Mother &amp; Aunty · Part 1','The strategic frontier','Mothers &amp; aunties · 1','Mothers and aunties: the first teachers'),
+        ('Mother &amp; Aunty · Part 2','The facilitator curriculum','Mothers &amp; aunties · 2','From worried aunty to champion')],
+ 'sw': [('Mfumo','Msichana mmoja, mvuto nne','Ulimwengu wake','Msichana mmoja, nguvu nne'),
+        ('Upotoshaji','Mazingira yaliyoegemea dhidi ya afya','Uongo','Kwa nini uongo kuhusu SRHR huenea haraka'),
+        ('Utamaduni na Mfumo-dume','Ni muundo, si tu tabia mbaya','Utamaduni na familia','Zaidi ya tabia mbaya'),
+        ('Kuweka Upya Mtazamo','Hadhira haiko mahali sekta ilipo','Kuzungumza','Jinsi ya kuongea ili usikilizwe'),
+        ('Kinachofanya Kazi','Hoja za ushahidi mkakati wako unaweza kutegemea','Kinachosaidia','Kinacholeta mabadiliko kweli'),
+        ('Mfumo wa Uendeshaji','Kutoka mwongozo hadi tabia tano','Tabia za kila siku','Tabia tano zinazoeneza ukweli'),
+        ('Mama &amp; Shangazi · Sehemu 1','Mstari wa mbele wa kimkakati','Mama na shangazi · 1','Mama na shangazi: walimu wa kwanza'),
+        ('Mama &amp; Shangazi · Sehemu 2','Mtaala wa mwezeshaji','Mama na shangazi · 2','Kutoka shangazi mwenye wasiwasi hadi bingwa')],
+ 'sheng': [('Mfumo','Dame mmoja, maforce nne','World yake','Dame mmoja, maforce nne'),
+        ('Ufake','Mazingira yamebeba upande dhidi ya afya','Ufake','Mbona ufake wa SRHR unaenea haraka'),
+        ('Utamaduni na Mfumo-dume','Ni structure, si tu tabia mbaya','Culture na family','Si tu tabia mbaya'),
+        ('Kuweka Upya Frame','Audience haiko mahali sekta iko','Kuongea','Vile ya kuongea ndio usikizwe'),
+        ('Kinachoshika','Ma-point za evidence strategy yako inaweza tegemea','Kinachosaidia','Kitu inaleta change kweli'),
+        ('Operating System','Kutoka mwongozo hadi tabia tano','Habits za kila siku','Habits tano zinasukuma ukweli'),
+        ('Mama &amp; Shangazi · Sehemu 1','Front line ya kimkakati','Mama na shangazi · 1','Mama na shangazi: ma-teacher wa kwanza'),
+        ('Mama &amp; Shangazi · Sehemu 2','Curriculum ya facilitator','Mama na shangazi · 2','Kutoka shangazi mwenye wasiwasi hadi champion')],
+}
+for k_old, t_old, k_new, t_new in TITLES['en']:
+    rep(f'{{k:"{k_old}",t:"{t_old}"', f'{{k:"{k_new}",t:"{t_new}"')
+for arr, lg in (('MODS_SW', 'sw'), ('MODS_SH', 'sheng')):
+    a = s.index(arr + '=[')
+    for k_old, t_old, k_new, t_new in TITLES[lg]:
+        old = '"k": ' + json.dumps(k_old, ensure_ascii=False) + ', "t": ' + json.dumps(t_old, ensure_ascii=False)
+        new = '"k": ' + json.dumps(k_new, ensure_ascii=False) + ', "t": ' + json.dumps(t_new, ensure_ascii=False)
+        i = s.find(old, a)
+        if i < 0: sys.exit(f'build_talk_guide: {lg} title not found: {t_old}')
+        s = s[:i] + new + s[i + len(old):]
+
+# The training-form code in the shared tracker script is for the orgs guide only
+i = s.find('  // ── Log a training (orgs guide) ──')
+if i < 0: sys.exit('build_talk_guide: training-form code not found in tracker')
+j = s.find('\n})();\n</script>', i)
+s = s[:i] + s[j + 1:]
+s = s.replace('.mode-com [data-jump="facilitator"]{display:none}', '')
+s = re.sub(r'#trainlog \.facp\{.*?\.tf-msg\.err\{color:var\(--crit\)\}', '', s, count=1, flags=re.S)   # its styles
 
 # Footer: this guide lives inside UkweliSRHR
 s = re.sub(r'<p class="resline" id="resline">.*?</p>',
