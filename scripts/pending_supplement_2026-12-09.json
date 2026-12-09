@@ -1,0 +1,44 @@
+{
+ "generated_at": "2026-12-09T16:20:42Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-09 ~19:12 EAT (scheduled DAILY 13:30 EAT; this run fired late). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+ "target_table": "public.radar_items",
+ "folder_note": "Sweep captured 60 renderable posts in the ImaarishaSRHR folder. Virtualized list: an initial large-step descent under-rendered (settled at only 31 with big height jumps), so finer top-to-bottom passes (330-400px steps, short pauses) were run twice; both settled firmly at 60 — spinner gone, scrollHeight settled ~29237, bottom reached, and the final confirming pass added zero. Live dedupe via the public anon key: platform=eq.x returns 44 live X items in radar_items (4008 rows total across all platforms; the X set was isolated with platform=eq.x). Prior pending_supplement files (scripts/ + outbox/) contribute 58 distinct status ids. Union of live X + prior = 60 known status ids. Of the 60 captured ids, 58 are already known. Exactly 2 net-new ids present in neither the live radar X set nor any prior pending file: 2130324834928456012 (@MarieStopesKe) and 2130222890343694354 (@IMARATVKE). Both are on-theme, positive institutional SRHR posts — neither is sensitive, neither is disinfo — so both are auto-insert candidates. Zero held. Zero ukweli candidates. Zero new skips.",
+ "candidates": [
+  {
+   "source_name": "@MarieStopesKe",
+   "title": "Marie Stopes Kenya welcomes High Court ruling affirming its continued provision of essential SRHR services in Kenya",
+   "snippet": "FOR IMMEDIATE RELEASE: Marie Stopes Kenya welcomes High Court ruling affirming its continued provision of essential sexual and reproductive healthcare services in Kenya.",
+   "url": "https://x.com/MarieStopesKe/status/2130324834928456012",
+   "platform": "x",
+   "published_at": "2026-12-08T15:33:14Z",
+   "srhr_relevance": 9,
+   "harm_score": 0,
+   "sentiment": "positive",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Positive, on-theme SRHR news from an established SRHR service provider (Marie Stopes Kenya). The post announces a High Court ruling affirming Marie Stopes Kenya's continued provision of essential SRHR services — directly relevant to the Kenya SRHR service-access landscape and counter-narrative to anti-SRHR disinformation. Not disinfo (is_disinfo=false, typology=none). srhr_relevance=9 (SRHR service provision + legal/access dimension); harm_score=0 (accurate, positive); sentiment=positive. Published date from tweet snowflake id (2026-12-08T15:33:14Z) and confirmed on the status page ('6:33 PM · Dec 8, 2026'). Not sensitive: no minors, no identifiable victim, no unproven allegation against a named person. Auto-insert candidate."
+  },
+  {
+   "source_name": "@IMARATVKE",
+   "title": "IMARA.TV releases youth SRHR drama 'Desperate Souls – Part 1: The Choices We Make' (with UNESCO O3 / UNESCO East Africa / YSW Kenya)",
+   "snippet": "How much can one choice change the course of your life? Between peer pressure, relationships, expectations and the realities of everyday life, navigating youth isn't always as simple as it seems. DESPERATE SOULS – PART 1: THE CHOICES WE MAKE. A story worth watching. A conversation worth having. @o3unesco @UnescoEast @YSW_Kenya",
+   "url": "https://x.com/IMARATVKE/status/2130222890343694354",
+   "platform": "x",
+   "published_at": "2026-12-08T08:48:09Z",
+   "srhr_relevance": 7,
+   "harm_score": 0,
+   "sentiment": "positive",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "Positive youth SRHR edutainment from IMARA.TV — a youth-focused drama ('Desperate Souls') about choices, peer pressure and relationships, explicitly tied to comprehensive-sexuality-education partners (tags @o3unesco = UNESCO O3 programme, @UnescoEast, @YSW_Kenya = Youth Sexual Wellbeing Kenya). On-theme for adolescent/youth SRHR and aligned with CSE messaging, so a positive counter-narrative item rather than anti_cse content. Not disinfo (is_disinfo=false, typology=none). srhr_relevance=7 (youth SRHR / CSE edutainment); harm_score=0; sentiment=positive. Video post; caption read in full from the status page and og:description. Published date from tweet snowflake id (2026-12-08T08:48:09Z), confirmed on the status page ('11:48 AM · Dec 8, 2026'). Not sensitive: no identifiable minors exposed, no named victim, no allegation. Auto-insert candidate."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}
