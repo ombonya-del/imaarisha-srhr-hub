@@ -125,7 +125,17 @@ export function MediaRow({ a, Y, tr, isOpen, onToggle, onCheck }) {
 function Player({ a, Y, tr, onHalf }) {
   const src = fileUrl(a)
   if (a.host === 'youtube' && a.external_id) return <YouTube id={a.external_id} slug={a.slug} title={a.title} Y={Y} onHalf={onHalf}/>
-  if (src && isAudio(src)) return <audio controls preload="none" src={src} style={{ width:'100%' }} {...mediaHandlers(a.slug, onHalf)}/>
+  // Episodes play here from our own storage; the public link (e.g. Spotify) stays as an extra option.
+  if (src && isAudio(src)) return (
+    <div>
+      <audio controls preload="none" src={src} style={{ width:'100%' }} {...mediaHandlers(a.slug, onHalf)}/>
+      {a.url && a.url !== src && (
+        <a href={a.url} target="_blank" rel="noopener noreferrer" onClick={() => campaignEvent('link_out', a.slug, { once:false })}
+          style={{ display:'inline-block', marginTop:6, fontFamily:Y.sans, fontSize:12, fontWeight:600, color:Y.mut, textDecoration:'none' }}>
+          {tr(/spotify\.com/i.test(a.url) ? 'media_also_spotify' : 'media_listen_full')} ↗</a>
+      )}
+    </div>
+  )
   if (src && /\.(mp4|webm)(\?|$)/i.test(src)) return <video controls preload="metadata" src={src} style={{ width:'100%', borderRadius:10, background:'#000' }} {...mediaHandlers(a.slug, onHalf)}/>
   if (src && (isPdf(src) || a.kind === 'toolkit')) return (
     <a href={src} target="_blank" rel="noopener noreferrer" onClick={() => campaignEvent('download', a.slug, { once:false })}

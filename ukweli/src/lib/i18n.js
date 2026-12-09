@@ -798,17 +798,17 @@ for (const l of Object.keys(VOICE)) Object.assign(STRINGS[l], VOICE[l])
 
 // Real Talk tab (videos, podcast, the self-paced guide) + the merged Trending tab
 const REALTALK = {
-  en: { realtalk:'Real Talk', trend_now:'What’s trending',
+  en: { realtalk:'Real Talk', trend_now:'What’s trending', media_also_spotify:'Also on Spotify',
     rt_intro:'Real people, real stories, real answers — watch, listen, or learn at your own pace.',
     rt_videos_k:'Videos', rt_videos_t:'Watch the stories', rt_videos_s:'Short films about the myths that follow us home — and what is actually true.',
     rt_pod_k:'Podcast', rt_pod_t:'Imaarisha Conversations', rt_pod_s:'Honest conversations in English, Kiswahili and Sheng — about bodies, choices and the people who shape them.',
     rt_soon:'Coming soon — check back here.' },
-  sw: { realtalk:'Real Talk', trend_now:'Kinachovuma',
+  sw: { realtalk:'Real Talk', trend_now:'Kinachovuma', media_also_spotify:'Pia kwenye Spotify',
     rt_intro:'Watu halisi, hadithi halisi, majibu halisi — tazama, sikiliza au jifunze kwa kasi yako.',
     rt_videos_k:'Video', rt_videos_t:'Tazama hadithi', rt_videos_s:'Filamu fupi kuhusu uongo unaotufuata hadi nyumbani — na ukweli halisi.',
     rt_pod_k:'Podikasti', rt_pod_t:'Imaarisha Conversations', rt_pod_s:'Mazungumzo ya wazi kwa Kiingereza, Kiswahili na Sheng — kuhusu miili, maamuzi na watu wanaoyaathiri.',
     rt_soon:'Inakuja hivi karibuni — rudi hapa.' },
-  sheng: { realtalk:'Real Talk', trend_now:'Kinatrend',
+  sheng: { realtalk:'Real Talk', trend_now:'Kinatrend', media_also_spotify:'Iko pia kwa Spotify',
     rt_intro:'Watu wa ukweli, story za ukweli, majibu za ukweli — cheki, sikiza ama learn pole pole.',
     rt_videos_k:'Video', rt_videos_t:'Cheki story', rt_videos_s:'Video fupi kuhusu ufake unatufuata hadi home — na ukweli wenyewe.',
     rt_pod_k:'Podcast', rt_pod_t:'Imaarisha Conversations', rt_pod_s:'Story za wazi kwa English, Kiswahili na Sheng — kuhusu body, choices na watu wanazi-shape.',
