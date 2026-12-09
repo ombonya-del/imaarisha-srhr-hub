@@ -1,5 +1,5 @@
 /* ImaarishaSRHR Field Guide — service worker (offline-first) */
-const CACHE = 'imaarisha-fieldguide-v24';
+const CACHE = 'imaarisha-fieldguide-v25';
 const ASSETS = [
   './',
   './index.html',
