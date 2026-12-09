@@ -20,7 +20,7 @@ of the `<script>` in `index.html` (regenerate the QR SVGs if you change the URL)
 
 ## What's inside
 - A **Facilitator tab** (in-app quick reference) and a clickable five-session M&A curriculum.
-- `Facilitator_Manual.pdf` and `Facilitator_Activities_Pack.pdf` — downloadable from the Facilitator section, and readable inside the guide (page images in `docs/manual/` and `docs/activities/`; deep links `#manual`, `#activities`). If a PDF changes, re-render its pages: `pdftoppm -r 150 -png <pdf> p` then convert to 1200px-wide WebP `p01.webp…`.
+- `Facilitator_Training_Deck.pdf` (+ `.pptx`), `Facilitator_Manual.pdf` and `Facilitator_Activities_Pack.pdf` — downloadable from the Facilitator section, and readable inside the guide (page images in `docs/deck/`, `docs/manual/` and `docs/activities/`; deep links `#deck`, `#manual`, `#activities`). If a PDF changes, re-render its pages: `pdftoppm -r 150 -png <pdf> p` then convert to 1200px-wide WebP `p01.webp…`.
 
 ## Run locally
 Serve the folder over http (a service worker won't run from file://):
