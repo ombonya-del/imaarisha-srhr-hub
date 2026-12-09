@@ -17,6 +17,9 @@ const GROUPS = [
 ]
 const isAudio = (u) => /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(u || '')
 const isPdf = (u) => /\.pdf(\?|$)/i.test(u || '')
+// Episode artwork: the asset's own thumbnail, or the built covers shipped with the app
+// (public/podcast-art/<slug>.webp — one per Conversations episode and language).
+const artFor = (a) => a.thumbnail_url || (/^conversations-(en|sw|sheng)-ep\d+$/.test(a.slug || '') ? `/podcast-art/${a.slug}.webp` : null)
 const fileUrl = (a) => (a.storage_path ? STORAGE + a.storage_path.replace(/^\/+/, '') : a.url)
 
 // Released items for the reader's language ('multi' shows for everyone); null while loading.
@@ -80,13 +83,16 @@ export function MediaRow({ a, Y, tr, isOpen, onToggle, onCheck }) {
   const [half, setHalf] = useState(false)
   useEffect(() => { if (isOpen) campaignEvent('asset_view', a.slug) }, [isOpen, a.slug])
   const icon = a.kind === 'video' || a.host === 'youtube' ? '▶' : a.kind === 'toolkit' ? '📘' : '🎧'
+  const art = a.kind === 'video' ? null : artFor(a)
   return (
     <div id={'uk-item-m-' + a.slug} style={{ border:`1px solid ${Y.line}`, borderRadius:12, overflow:'hidden', alignSelf:'start' }}>
       <button onClick={onToggle} className="uk-press" aria-expanded={isOpen}
         style={{ width:'100%', textAlign:'left', cursor:'pointer', border:'none', background:'transparent', color:Y.txt,
           display:'flex', alignItems:'center', gap:10, padding:'10px 12px' }}>
-        <span aria-hidden style={{ width:32, height:32, borderRadius:10, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
-          background:Y.tint, color:Y.gold, fontSize:14 }}>{icon}</span>
+        {art
+          ? <img src={art} alt="" loading="lazy" style={{ width:44, height:44, borderRadius:10, flexShrink:0, objectFit:'cover', display:'block' }}/>
+          : <span aria-hidden style={{ width:32, height:32, borderRadius:10, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center',
+              background:Y.tint, color:Y.gold, fontSize:14 }}>{icon}</span>}
         <span style={{ flex:1, minWidth:0 }}>
           <span style={{ display:'block', fontFamily:Y.disp, fontSize:14, fontWeight:600, lineHeight:1.25, overflowWrap:'anywhere' }}>{a.title}</span>
           {a.series && <span style={{ display:'block', fontFamily:Y.sans, fontSize:11, color:Y.mut, marginTop:2 }}>
@@ -96,6 +102,8 @@ export function MediaRow({ a, Y, tr, isOpen, onToggle, onCheck }) {
       </button>
       {isOpen && (
         <div style={{ padding:'0 12px 12px' }}>
+          {art && <img src={art} alt={a.title} style={{ display:'block', width:'100%', maxWidth:360, aspectRatio:'1 / 1', objectFit:'cover',
+            borderRadius:12, margin:'2px auto 12px', boxShadow:'0 6px 18px rgba(0,0,0,.18)' }}/>}
           {a.summary && <p style={{ fontFamily:Y.sans, fontSize:13, color:Y.txt, opacity:.85, lineHeight:1.6, margin:'0 0 10px' }}>{a.summary}</p>}
           <Player a={a} Y={Y} tr={tr} onHalf={() => setHalf(true)}/>
           <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginTop:10 }}>
