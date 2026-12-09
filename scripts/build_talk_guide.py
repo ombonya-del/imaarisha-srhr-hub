@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, 'ukweli/public/talk')
 HUB_ART = 'https://hub.imaarishasrhr.org/field-guide/art/'
 HUB_GUIDE = 'https://hub.imaarishasrhr.org/field-guide/'
 NAMES = {'en': 'What is SRHR?', 'sw': 'SRHR Ni Nini?', 'sheng': 'SRHR Ni?'}
-SUBS = {'en': 'A self-paced guide · UkweliSRHR', 'sw': 'Mwongozo wa kujifunza mwenyewe · UkweliSRHR', 'sheng': 'Guide ya ku-learn mwenyewe · UkweliSRHR'}
+SUBS = {'en': 'A self-guide · UkweliSRHR', 'sw': 'Mwongozo binafsi · UkweliSRHR', 'sheng': 'Self-guide · UkweliSRHR'}
 
 s = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
 
