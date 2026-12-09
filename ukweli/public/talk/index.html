@@ -331,6 +331,36 @@ footer .demo{display:inline-block;font-weight:800;font-size:10.5px;letter-spacin
 .dodont .dt.dn{color:var(--coral)}
 .dodont ul{margin:0;padding-left:16px;display:grid;gap:5px}.dodont li{font-size:12.5px;color:var(--ink2);line-height:1.45}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ── Tappable = green (all module tools) ─────────────────────────────────────
+   Things you tap to open are solid green, like the forces in Module 1. Choices
+   you pick (chips, steps, checklists, switches) carry a green outline and tint
+   when unpicked, and turn solid green once picked. */
+.tool .chip,.step button,.mm-t,.hab .h{border:1.5px solid color-mix(in srgb,var(--green) 70%,transparent);background:color-mix(in srgb,var(--green) 9%,var(--card))}
+.tool .chip{color:var(--green)}
+.step button{color:var(--green)}
+.tool .chip[aria-pressed="true"],.step button[aria-current="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.hab .h .cbx{border-color:var(--green)}
+.hab .h[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 16%,var(--card));border-color:var(--green)}
+.switch{background:color-mix(in srgb,var(--green) 50%,var(--line))}
+.switch[aria-checked="true"]{background:var(--green)}
+.mm-tog{background:color-mix(in srgb,var(--green) 32%,#CFC5B0)}
+.mm-t[aria-checked="true"] .mm-tog{background:var(--green)}
+.signal{border-bottom:2px solid var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border-radius:3px;padding:0 2px}
+.signal.tag{border-bottom-color:var(--gold);background:color-mix(in srgb,var(--gold) 28%,transparent)}
+.strand summary{background:#2E6B4F;color:#fff}
+.strand summary .stk{background:#F3D58A;color:#1F2421}
+.strand summary .stname{color:#F3D58A}
+.strand summary .stline{color:#fff}
+.strand summary .stchev{color:#fff}
+.strand[open] summary{border-bottom:1px solid var(--line)}
+.card2 .m{background:#2E6B4F;color:#fff}
+.card2 .m .ic{color:#F3D58A}
+.sessbtn{background:#2E6B4F;border-color:#2E6B4F;color:#fff}
+.sessbtn .sn,.sessbtn .sesschev{color:#F3D58A}
+.sessbtn .sx p,.sessbtn .sessrev{color:rgba(255,255,255,.88)}
+.sessbtn .sessrev{border-top-color:rgba(255,255,255,.25)}
+.sessbtn[aria-expanded="true"]{border-color:#F3D58A}
 </style>
 </head>
 <body>
