@@ -338,7 +338,7 @@ function RadarCurate() {
 // Radar, in EN/SW/Sheng, saved hidden with auto_status='pending'. Nothing reaches
 // young people until an admin approves the whole group here.
 const LANG_NAME = { en:'English', sw:'Kiswahili', sheng:'Sheng' }
-function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch }) {
+function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch, groupExtra, rejectPatch }) {
   const [busy, setBusy] = useState(null)
   const groups = {}
   rows.forEach(r => { (groups[r.group_key] = groups[r.group_key] || []).push(r) })
@@ -349,7 +349,9 @@ function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch }) {
     setBusy(gk)
     const q = approve
       ? sb.from(table).update({ active:true, auto_status:'approved', ...(approvePatch ? approvePatch() : {}) }).eq('group_key', gk)
-      : sb.from(table).delete().eq('group_key', gk)
+      : rejectPatch   // keep a record so the scanner doesn't bring it back
+        ? sb.from(table).update({ active:false, ...rejectPatch }).eq('group_key', gk)
+        : sb.from(table).delete().eq('group_key', gk)
     const { error } = await q
     setBusy(null)
     if (error) toast(error.message, 'red')
@@ -380,6 +382,9 @@ function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch }) {
                   </p>) : null)}
               </details>
             ))}
+            {head.media_url && <p style={{ fontFamily:C.sans, fontSize:12, margin:'8px 0 0' }}>
+              <a href={head.media_url} target="_blank" rel="noreferrer" style={{ color:C.sky, fontWeight:700 }}>▶ Watch the video</a></p>}
+            {groupExtra && groupExtra(gk, list)}
             {srcs.length > 0 && <div style={{ fontFamily:C.sans, fontSize:11, color:C.mut, margin:'8px 0', lineHeight:1.6 }}>
               {srcs.map((s, i) => <div key={i}>{s.evidence ? '📚 ' : '📡 '}<a href={s.url} target="_blank" rel="noreferrer" style={{ color:C.sky }}>{s.title || s.url}</a></div>)}
             </div>}
@@ -519,7 +524,9 @@ function MythsDesk() {
 
 
 // ── 📖 Learn authoring desk — DB-backed Learn topics (with media) ─────────────
-const EMPTY_LEARN = { title:'', intro:'', pointsText:'', color:'#3FE0A0', emoji:'📖', language:'en', sort_order:0, active:true, media_url:null, media_type:null }
+const EMPTY_LEARN = { title:'', intro:'', pointsText:'', color:'#3FE0A0', emoji:'📖', language:'en', sort_order:0, active:true, media_url:null, media_type:null, topic:'' }
+// Learn themes a card or video can sit inside ('' = its own card).
+const LEARN_TOPICS = [['','Own card (no theme)'],['contraception','Contraception'],['consent','Relationships & consent'],['hiv','HIV & STIs'],['rights','Your rights'],['gbv','Violence & abuse (GBV)'],['body','Body & puberty'],['mental','Mental health']]
 const parsePoints = (txt) => (txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf('::'); return i >= 0 ? [l.slice(0,i).trim(), l.slice(i+2).trim()] : ['', l] })
 const pointsToText = (pts) => (Array.isArray(pts) ? pts : []).map(p => (p[0] ? p[0] + ' :: ' : '') + (p[1] || '')).join('\n')
 
@@ -553,7 +560,7 @@ function LearnDesk() {
     const payload = {
       title:form.title.trim(), intro:form.intro.trim() || null, points:parsePoints(form.pointsText),
       color:form.color || '#3FE0A0', emoji:form.emoji || '📖', language:form.language, sort_order:Number(form.sort_order) || 0,
-      active:form.active, media_url:form.media_url, media_type:form.media_type,
+      active:form.active, media_url:form.media_url, media_type:form.media_type, topic:form.topic || null,
     }
     let error
     if (editId) ({ error } = await sb.from('ukweli_learn').update(payload).eq('id', editId))
@@ -565,13 +572,17 @@ function LearnDesk() {
   const editRow = (r) => {
     setEditId(r.id)
     setForm({ title:r.title||'', intro:r.intro||'', pointsText:pointsToText(r.points), color:r.color||'#3FE0A0', emoji:r.emoji||'📖',
-      language:r.language||'en', sort_order:r.sort_order||0, active:r.active!==false, media_url:r.media_url||null, media_type:r.media_type||null })
+      language:r.language||'en', sort_order:r.sort_order||0, active:r.active!==false, media_url:r.media_url||null, media_type:r.media_type||null, topic:r.topic||'' })
     window.scrollTo({ top:0, behavior:'smooth' })
   }
   const reset = () => { setEditId(null); setForm(EMPTY_LEARN) }
   const del = async (id) => { const { error } = await sb.from('ukweli_learn').delete().eq('id', id); if (error) toast(error.message, 'red'); else { toast('Deleted', 'gold'); if (editId===id) reset(); load() } }
 
-  const shown = rows.filter(r => r.language === lang)
+  const shown = rows.filter(r => r.language === lang && r.auto_status !== 'pending' && r.auto_status !== 'skipped')
+  const setGroupTopic = async (gk, topic) => {
+    const { error } = await sb.from('ukweli_learn').update({ topic: topic || null }).eq('group_key', gk)
+    if (error) toast(error.message, 'red'); else { toast('Theme updated', 'green'); load() }
+  }
 
   return (
     <div>
@@ -579,6 +590,18 @@ function LearnDesk() {
       <p style={{ fontFamily:C.sans, fontSize:12.5, color:C.mut, lineHeight:1.6, margin:'0 0 14px' }}>
         These appear in the Ukweli “Learn” tab alongside the built-in topics. Points: one per line as <b>Head :: Body</b>.
       </p>
+
+      <AutoDrafts rows={rows.filter(r => r.auto_status === 'pending')} table="ukweli_learn" reload={load} onEdit={editRow}
+        rejectPatch={{ auto_status:'skipped', auto_note:'Rejected by an admin' }}
+        fields={[['title','Title'],['intro','Intro']]}
+        groupExtra={(gk, list) => (
+          <label style={{ fontFamily:C.sans, fontSize:11.5, color:C.mut, display:'flex', gap:8, alignItems:'center', margin:'8px 0 0' }}>
+            Theme in Learn:
+            <select value={list[0].topic || ''} onChange={e=>setGroupTopic(gk, e.target.value)} style={{ ...inputStyle, width:'auto', padding:'4px 8px' }}>
+              {LEARN_TOPICS.map(([k,l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        )}/>
 
       <div style={{ background:C.card, border:`1px solid ${editId?C.gold:C.line}`, borderRadius:12, padding:14, marginBottom:18 }}>
         <div style={{ display:'flex', gap:8, alignItems:'center', marginBottom:8 }}>
@@ -590,6 +613,9 @@ function LearnDesk() {
         <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center', margin:'10px 0' }}>
           <select value={form.language} onChange={e=>setForm({ ...form, language:e.target.value })} style={{ ...inputStyle, width:'auto' }}>
             {MYTH_LANGS.map(([k,l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <select value={form.topic || ''} onChange={e=>setForm({ ...form, topic:e.target.value })} style={{ ...inputStyle, width:'auto' }} title="Learn theme">
+            {LEARN_TOPICS.map(([k,l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           <input value={form.color} onChange={e=>setForm({ ...form, color:e.target.value })} placeholder="#3FE0A0" style={{ ...inputStyle, width:110 }}/>
           <input type="number" value={form.sort_order} onChange={e=>setForm({ ...form, sort_order:e.target.value })} placeholder="Order" style={{ ...inputStyle, width:88 }}/>

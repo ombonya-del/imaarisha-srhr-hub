@@ -5,11 +5,18 @@
 // video cards (media_type 'embed'), credited to Imara TV. We only EMBED the
 // public YouTube player — nothing is downloaded or rehosted. A title keyword
 // filter keeps non-SRHR uploads (films, music, environment clips) out of Learn.
+//
+// Dec 2026: new videos no longer go live straight away. Claude checks each one,
+// writes a clean title, picks the Learn topic and writes a short intro in English,
+// Kiswahili and Sheng. The three versions are saved HIDDEN (auto_status 'pending')
+// for an admin to approve in the hub's Learn desk. If Claude is unavailable the
+// raw English card is still queued for review, never published.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const SUPABASE_URL     = Deno.env.get('SUPABASE_URL') || ''
 const SUPABASE_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 const supabase         = createClient(SUPABASE_URL, SUPABASE_SERVICE)
+const ANTHROPIC_KEY    = Deno.env.get('ANTHROPIC_API_KEY') || ''
 
 const CHANNEL_ID = 'UCF59RXwMCGxqH-aEMOseJhg'   // Imara TV
 const UPLOADS_PLAYLIST = 'UU' + CHANNEL_ID.slice(2)  // the channel's "uploads" playlist
@@ -23,7 +30,7 @@ const FEEDS = [
 const YOUTUBE_API_KEY = Deno.env.get('YOUTUBE_API_KEY') || ''
 const RSS_ATTEMPTS = 3
 
-type Video = { id: string, title: string }
+type Video = { id: string, title: string, description?: string }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -44,6 +51,7 @@ async function fromRSS(errors: string[]): Promise<Video[] | null> {
         return entries.map(e => ({
           id: e.match(/<yt:videoId>([\w-]+)<\/yt:videoId>/)?.[1] || '',
           title: decode(e.match(/<title>([\s\S]*?)<\/title>/)?.[1] || ''),
+          description: decode(e.match(/<media:description>([\s\S]*?)<\/media:description>/)?.[1] || '').slice(0, 1500),
         }))
       } catch (e) {
         errors.push(`rss: ${String((e as any)?.message || e)}`)
@@ -69,6 +77,7 @@ async function fromDataAPI(errors: string[]): Promise<Video[] | null> {
     return (data.items || []).map((it: any) => ({
       id: it?.snippet?.resourceId?.videoId || '',
       title: it?.snippet?.title || '',
+      description: String(it?.snippet?.description || '').slice(0, 1500),
     })).filter((v: Video) => v.title !== 'Private video' && v.title !== 'Deleted video')
   } catch (e) {
     errors.push(`api: ${String((e as any)?.message || e)}`)
@@ -84,14 +93,23 @@ const SRHR_TERMS = [
   'relationship','defilement','fgm','teen','adolescent','uzazi','mimba','ukimwi','ngono',
   'health','srhr','prep','fertility',
 ]
+// Terms match at the start of a word ("contracept" → "contraceptive", "teen" →
+// "teenage"). Short abbreviations must be the WHOLE word: " sti" used to match
+// "still", which let a film trailer in and filed a break-up video under HIV.
+const WHOLE_WORD = new Set(['sti', 'aids', 'arv', 'prep', 'hiv', 'gbv', 'sex'])
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+function hasTerm(text: string, term: string): boolean {
+  const w = term.trim().toLowerCase()
+  const re = WHOLE_WORD.has(w) ? new RegExp(`\\b${esc(w)}s?\\b`, 'i') : new RegExp(`\\b${esc(w)}`, 'i')
+  return re.test(text)
+}
 function isSRHR(title: string): boolean {
-  const t = (title || '').toLowerCase()
-  return SRHR_TERMS.some(term => t.includes(term))
+  return SRHR_TERMS.some(term => hasTerm(title || '', term))
 }
 
 // Map an Imara TV title to one of the six Learn themes (best-effort keywords).
 const TOPIC_RULES: [string, string[]][] = [
-  ['gbv', ['harass','gbv','gender-based','gender based','rape','defilement','abuse','assault','violence','campusmetoo','sponsor','married too early','she said no']],
+  ['gbv', ['harass','gbv','gender-based','gender based','rape','defilement','abuse','assault','violence','campusmetoo','sponsor','married too early','she said no','fgm','trafficking','cut']],
   ['hiv', ['hiv','aids','arv',' sti','stis','prep','ukimwi']],
   ['contraception', ['condom','contracept','family planning',' pill','implant','injection','morning after','emergency pill','pregnan','uzazi wa mpango','kondomu']],
   ['consent', ['consent','healthy relationship','relationship','ridhaa']],
@@ -99,8 +117,7 @@ const TOPIC_RULES: [string, string[]][] = [
   ['body', ['puberty','menstru','period','growing up','your body','adolescen','mwili']],
 ]
 function classifyTopic(title: string): string | null {
-  const t = (title || '').toLowerCase()
-  for (const [cat, ws] of TOPIC_RULES) { if (ws.some(w => t.includes(w))) return cat }
+  for (const [cat, ws] of TOPIC_RULES) { if (ws.some(w => hasTerm(title || '', w))) return cat }
   return null
 }
 
@@ -109,6 +126,43 @@ function decode(s: string): string {
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'").trim()
 }
+
+// ── Claude: clean title, Learn topic, short intro — EN / SW / Sheng ───────────
+const LEARN_TOPICS = ['contraception', 'consent', 'hiv', 'rights', 'gbv', 'body', 'mental']
+const MODELS = [Deno.env.get('LEARN_MODEL'), 'claude-sonnet-5-5', 'claude-opus-5-5'].filter(Boolean) as string[]
+const MAX_NEW_PER_RUN = 4   // anything beyond this waits for the next run (every 6h)
+
+const ENRICH_SYSTEM = `You prepare Imara TV YouTube videos for the Learn tab of UkweliSRHR, an anonymous Kenyan youth (15–24) sexual and reproductive health and rights app. You get a video's YouTube title and description.
+
+1. Decide if it belongs in Learn: it must help a young person understand sexual and reproductive health, relationships and consent, HIV/STIs, contraception, puberty and the body, gender-based violence, their rights, or mental health linked to these. Films, music, trailers and unrelated news do NOT belong.
+2. Write a clean, plain title (fix spelling and capitals, max 10 words, keep the video's meaning — don't promise what it doesn't cover).
+3. Pick ONE topic: contraception | consent | hiv | rights | gbv | body | mental — or "" if none fits well. (consent = relationships and consent; gbv = violence, abuse, harassment, FGM, trafficking; rights = laws and legal rights; body = puberty, periods, growing up.)
+4. Write a 1–2 sentence intro saying what the young person will learn from the video, based only on the title and description. Warm, plain, no hype. End with nothing else (the app credits Imara TV).
+5. Translate title and intro into clear standard Kiswahili (Kenyan usage) and into Sheng. Sheng = the everyday Kiswahili-based way young Nairobians talk with English words mixed in naturally; Kiswahili grammar must carry the sentence, respectful, no crude slang; keep terms like HIV, PrEP, FGM, consent precise.
+
+Return ONLY JSON:
+{"fits":true|false,"why":"one short sentence for the editor","topic":"","en":{"title":"","intro":""},"sw":{"title":"","intro":""},"sheng":{"title":"","intro":""}}`
+
+async function enrich(v: Video): Promise<any | null> {
+  if (!ANTHROPIC_KEY) return null
+  for (const model of [...new Set(MODELS)]) {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model, max_tokens: 1500, system: ENRICH_SYSTEM,
+          messages: [{ role: 'user', content: `Title: ${v.title}\n\nDescription:\n${v.description || '(none)'}` }] }),
+      })
+      const data = await res.json().catch(() => ({}))
+      const text = (data?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').trim()
+      if (res.ok && text) { const m = text.match(/\{[\s\S]*\}/); return JSON.parse(m ? m[0] : text) }
+      console.error(`imara-scanner: ${model} — ${data?.error?.message || res.status}`)
+    } catch (e) { console.error(`imara-scanner: ${model} — ${String(e)}`) }
+  }
+  return null
+}
+
+const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.trim() : '').slice(0, n)
 
 Deno.serve(async (req: Request) => {
   try {
@@ -121,39 +175,50 @@ Deno.serve(async (req: Request) => {
     if (!videos) { source = 'api'; videos = await fromDataAPI(errors) }
     if (!videos) return json({ ok: false, error: 'all sources failed', errors }, 200)
 
-    const rows: any[] = []
-    let seen = 0, kept = 0
-    for (const { id, title } of videos) {
-      seen++
-      if (!id || !title) continue
-      if (!isSRHR(title)) continue
-      kept++
-      rows.push({
-        ext_id: `imara-${id}`,
-        title: title.slice(0, 200),
-        topic: classifyTopic(title),
-        intro: 'From Imara TV.',
-        points: [],
-        color: '#00C2A8',
-        emoji: '▶',
-        language: 'en',
-        media_url: `https://www.youtube.com/watch?v=${id}`,
-        media_type: 'embed',
-        active: true,
-        sort_order: 60,
-      })
-    }
+    // With Claude available it judges relevance itself (the keyword list missed
+    // titles like "Can you break up and still be friends"); otherwise the keyword
+    // gate decides. Only videos never stored before (live, pending, skipped) are new.
+    const candidates = videos.filter(v => v.id && v.title && (ANTHROPIC_KEY ? true : isSRHR(`${v.title} ${v.description || ''}`)))
+    const extIds = candidates.map(v => `imara-${v.id}`)
+    const { data: known } = extIds.length
+      ? await supabase.from('ukweli_learn').select('ext_id').in('ext_id', extIds)
+      : { data: [] as any[] }
+    const knownSet = new Set((known || []).map((k: any) => k.ext_id))
+    const fresh = candidates.filter(v => !knownSet.has(`imara-${v.id}`)).slice(0, MAX_NEW_PER_RUN)
 
-    let upserted = 0
-    if (rows.length) {
-      // ignoreDuplicates so we never clobber a curated/edited card sharing an ext_id.
-      const { error, count } = await supabase
-        .from('ukweli_learn')
-        .upsert(rows, { onConflict: 'ext_id', ignoreDuplicates: true, count: 'exact' })
+    let queued = 0, skipped = 0
+    for (const v of fresh) {
+      const ext = `imara-${v.id}`
+      const ai = await enrich(v)
+      const base = {
+        group_key: ext, color: '#00C2A8', emoji: '▶', points: [], sort_order: 60,
+        media_url: `https://www.youtube.com/watch?v=${v.id}`, media_type: 'embed', active: false,
+      }
+      let rows: any[]
+      if (!ai) {
+        // AI unavailable: still queue the raw card for a human, never publish it.
+        rows = [{ ...base, ext_id: ext, language: 'en', title: v.title.slice(0, 200), topic: classifyTopic(v.title), intro: 'From Imara TV.',
+          auto_status: 'pending', auto_note: 'AI check failed — title and topic are from YouTube as-is. Fix them before approving.' }]
+      } else if (ai.fits === false) {
+        // Remember it so it isn't checked again; hidden from the queue and the app.
+        rows = [{ ...base, ext_id: ext, language: 'en', title: v.title.slice(0, 200), topic: null, intro: null,
+          auto_status: 'skipped', auto_note: clip(ai.why, 300) || 'Not SRHR content' }]
+        skipped++
+      } else {
+        const topic = LEARN_TOPICS.includes(ai.topic) ? ai.topic : null
+        const note = [clip(ai.why, 300), `YouTube title: “${v.title}”`].filter(Boolean).join(' · ')
+        rows = (['en', 'sw', 'sheng'] as const).map(l => ({
+          ...base, ext_id: l === 'en' ? ext : `${ext}-${l}`, language: l, topic,
+          title: clip(ai[l]?.title, 200) || clip(ai.en?.title, 200) || v.title.slice(0, 200),
+          intro: clip(ai[l]?.intro, 600) || clip(ai.en?.intro, 600) || 'From Imara TV.',
+          auto_status: 'pending', auto_note: note,
+        }))
+      }
+      const { error } = await supabase.from('ukweli_learn').upsert(rows, { onConflict: 'ext_id', ignoreDuplicates: true })
       if (error) return json({ ok: false, error: error.message }, 200)
-      upserted = count ?? rows.length
+      if (rows[0].auto_status === 'pending') queued++
     }
-    return json({ ok: true, source, seen, srhr_matched: kept, upserted, retried: errors }, 200)
+    return json({ ok: true, source, seen: videos.length, candidates: candidates.length, new: fresh.length, queued_for_review: queued, skipped_not_srhr: skipped, retried: errors }, 200)
   } catch (e) {
     return json({ ok: false, error: String((e as any)?.message || e) }, 200)
   }

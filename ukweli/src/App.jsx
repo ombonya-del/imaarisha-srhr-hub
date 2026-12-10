@@ -2084,8 +2084,15 @@ function Learn({ tr, lang, isDesktop, item, setItem }) {
   // Media (Imara TV videos, articles) attach to one of the six themes via `topic`
   // and render INSIDE that theme's card. Rows without a topic stay standalone.
   const CATS = new Set(['contraception','consent','hiv','rights','gbv','body','mental'])
+  // A video can have EN/SW/Sheng versions sharing a group_key: show the reader's
+  // language, else English, else whatever exists — one card per video.
+  const pickLang = (rows) => {
+    const g = {}
+    rows.forEach(d => { const k = d.group_key || d.id; (g[k] = g[k] || []).push(d) })
+    return Object.values(g).map(list => list.find(d => d.language === lang) || list.find(d => d.language === 'en') || list[0])
+  }
   const mediaByTopic = {}
-  db.filter(d => d.topic && CATS.has(d.topic) && d.media_url).forEach(d => {
+  pickLang(db.filter(d => d.topic && CATS.has(d.topic) && d.media_url)).forEach(d => {
     (mediaByTopic[d.topic] = mediaByTopic[d.topic] || []).push(d)
   })
   Object.values(mediaByTopic).forEach(a => a.sort((x, y) => (x.sort_order || 0) - (y.sort_order || 0)))
@@ -2094,9 +2101,13 @@ function Learn({ tr, lang, isDesktop, item, setItem }) {
     const t = topic[lang] || topic.en
     return { key:topic.id, color:topic.color, emoji:topic.emoji, title:t.title, intro:t.intro, points:t.points, media:mediaByTopic[topic.id] || [], single:null }
   })
-  const standalone = db.filter(d => !d.topic)
-  const sLang = standalone.filter(d => d.language === lang)
-  const sRows = sLang.length ? sLang : standalone.filter(d => d.language === 'en')
+  // Standalone cards: grouped ones (videos) pick a language per card; hand-made
+  // topics without a group keep the old rule (this language, else English).
+  const standalone = db.filter(d => !d.topic || !CATS.has(d.topic))
+  const grouped = pickLang(standalone.filter(d => d.group_key))
+  const plain = standalone.filter(d => !d.group_key)
+  const sLang = plain.filter(d => d.language === lang)
+  const sRows = [...(sLang.length ? sLang : plain.filter(d => d.language === 'en')), ...grouped]
   const dbTopics = sRows.map(d => ({ key:'db-'+d.id, color:d.color || Y.green, emoji:d.emoji || '📖', title:d.title, intro:d.intro || '', points:Array.isArray(d.points) ? d.points : [], media:[], single:{ url:d.media_url, type:d.media_type } }))
   const topics = [...staticTopics, ...dbTopics]
   useScrollToItem(open, true)
