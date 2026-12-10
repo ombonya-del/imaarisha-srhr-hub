@@ -133,6 +133,13 @@ s = re.sub(r'<p class="resline" id="resline">.*?</p>',
            '<p class="resline" id="resline">Part of <b>UkweliSRHR</b> — ask anonymously, bust myths and find services at <a href="/" class="u">ukweli.imaarishasrhr.org</a>.</p>',
            s, count=1, flags=re.S)
 
+# No QR codes or print notes in the community guide (Module 8's "field cards" note)
+import re as _re
+_qr = _re.compile(r"^    '<div class=\"note\"><div class=\"qr\">'\+QR\.ma\+.*\+'</div>';$", _re.M)
+if len(_qr.findall(s)) != 1:
+    sys.exit('build_talk_guide: Module 8 QR note not found')
+s = _qr.sub("    '';", s)
+
 # Community-only Modules 5–8 (content + two new tools), see scripts/talk_community_mods.js
 MODS_HOOK = 'MODS_SH.forEach(function(m,i){m.render=MODS_EN[i].render;});'
 rep(MODS_HOOK, MODS_HOOK + '\n' + open(os.path.join(ROOT, 'scripts/talk_community_mods.js'), encoding='utf-8').read())
