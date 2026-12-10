@@ -347,11 +347,13 @@ function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch, groupEx
   const order = { en:0, sw:1, sheng:2 }
   const act = async (gk, approve) => {
     setBusy(gk)
+    // Only the waiting rows of the group are touched: a translation draft shares its
+    // group with a card that is already live, and rejecting it must not hide that card.
     const q = approve
-      ? sb.from(table).update({ active:true, auto_status:'approved', ...(approvePatch ? approvePatch() : {}) }).eq('group_key', gk)
+      ? sb.from(table).update({ active:true, auto_status:'approved', ...(approvePatch ? approvePatch() : {}) }).eq('group_key', gk).eq('auto_status', 'pending')
       : rejectPatch   // keep a record so the scanner doesn't bring it back
-        ? sb.from(table).update({ active:false, ...rejectPatch }).eq('group_key', gk)
-        : sb.from(table).delete().eq('group_key', gk)
+        ? sb.from(table).update({ active:false, ...rejectPatch }).eq('group_key', gk).eq('auto_status', 'pending')
+        : sb.from(table).delete().eq('group_key', gk).eq('auto_status', 'pending')
     const { error } = await q
     setBusy(null)
     if (error) toast(error.message, 'red')

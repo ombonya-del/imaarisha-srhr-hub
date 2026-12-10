@@ -17,6 +17,10 @@ const SUPABASE_URL     = Deno.env.get('SUPABASE_URL') || ''
 const SUPABASE_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 const supabase         = createClient(SUPABASE_URL, SUPABASE_SERVICE)
 const ANTHROPIC_KEY    = Deno.env.get('ANTHROPIC_API_KEY') || ''
+const RESEND_KEY       = Deno.env.get('RESEND_API_KEY') || ''
+const ALERT_TO         = Deno.env.get('FEED_ALERT_TO') || Deno.env.get('RADAR_ALERT_TO') || ''
+const ALERT_FROM       = Deno.env.get('RADAR_ALERT_FROM') || 'Imaarisha Radar <alerts@imaarishasrhr.org>'
+const ADMIN_URL        = Deno.env.get('HUB_ADMIN_URL') || 'https://admin.imaarishasrhr.org'
 
 const CHANNEL_ID = 'UCF59RXwMCGxqH-aEMOseJhg'   // Imara TV
 const UPLOADS_PLAYLIST = 'UU' + CHANNEL_ID.slice(2)  // the channel's "uploads" playlist
@@ -164,11 +168,91 @@ async function enrich(v: Video): Promise<any | null> {
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.trim() : '').slice(0, n)
 
+// ── One-off: Kiswahili + Sheng drafts for videos already live in English ─────
+// POST {"mode":"translate_existing"}. Safe to repeat: videos that already have
+// SW/Sheng versions (live or waiting) are skipped. Drafts go to the review queue.
+const TRANSLATE_SYSTEM = `You translate Learn cards for UkweliSRHR, an anonymous Kenyan youth (15–24) SRHR app. Each card is an Imara TV video with an English title and sometimes a short intro. For each card write:
+- a Kiswahili title and a 1–2 sentence Kiswahili intro (clear standard Kiswahili, Kenyan usage)
+- a Sheng title and a 1–2 sentence Sheng intro. Sheng = the everyday Kiswahili-based way young Nairobians talk, English words mixed in naturally; Kiswahili grammar carries the sentence; respectful, no crude slang.
+If there is no English intro, write the intros from the title only: say plainly what the video is about, and don't invent details. Keep terms like HIV, PrEP, STIs, FGM, consent precise.
+Return ONLY JSON: {"cards":[{"id":"<the id given>","sw":{"title":"","intro":""},"sheng":{"title":"","intro":""}}]}`
+
+async function translateExisting() {
+  const { data: rows, error } = await supabase.from('ukweli_learn')
+    .select('id,ext_id,group_key,title,intro,topic,language,color,emoji,sort_order,media_url,media_type,points,auto_status')
+    .like('ext_id', 'imara-%')
+  if (error) return json({ ok: false, error: error.message }, 200)
+  const all = rows || []
+  const have = new Set(all.map(r => r.ext_id))
+  const todo = all.filter(r => r.language === 'en' && /^imara-[\w-]{11}$/.test(r.ext_id || '')
+    && r.auto_status !== 'skipped' && (!have.has(`${r.ext_id}-sw`) || !have.has(`${r.ext_id}-sheng`)))
+  let queued = 0
+  const failed: string[] = []
+  for (let i = 0; i < todo.length; i += 12) {
+    const batch = todo.slice(i, i + 12)
+    const user = JSON.stringify(batch.map(r => ({ id: r.ext_id, title: r.title,
+      intro: r.intro && !/^from imara tv\.?$/i.test(r.intro.trim()) ? r.intro : '' })))
+    let out: any = null
+    for (const model of [...new Set(MODELS)]) {
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model, max_tokens: 8000, system: TRANSLATE_SYSTEM, messages: [{ role: 'user', content: user }] }),
+        })
+        const data = await res.json().catch(() => ({}))
+        const text = (data?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('').trim()
+        if (res.ok && text) { const m = text.match(/\{[\s\S]*\}/); out = JSON.parse(m ? m[0] : text); break }
+        failed.push(`${model}: ${data?.error?.message || res.status}`)
+      } catch (e) { failed.push(`${model}: ${String(e)}`) }
+    }
+    if (!out) continue
+    const inserts: any[] = []
+    for (const c of (Array.isArray(out.cards) ? out.cards : [])) {
+      const en = batch.find(r => r.ext_id === c.id)
+      if (!en) continue
+      const gk = en.group_key || en.ext_id
+      if (!en.group_key) await supabase.from('ukweli_learn').update({ group_key: gk }).eq('id', en.id)
+      for (const l of ['sw', 'sheng'] as const) {
+        if (have.has(`${en.ext_id}-${l}`) || !clip(c[l]?.title, 200)) continue
+        inserts.push({ ext_id: `${en.ext_id}-${l}`, group_key: gk, language: l, topic: en.topic,
+          title: clip(c[l].title, 200), intro: clip(c[l]?.intro, 600) || null,
+          color: en.color, emoji: en.emoji, sort_order: en.sort_order, points: [], media_url: en.media_url, media_type: en.media_type,
+          active: false, auto_status: 'pending', auto_note: `Translation of a video already live in English: “${en.title}”. Approving adds the Kiswahili and Sheng versions; Reject leaves the English card as it is.` })
+      }
+    }
+    if (inserts.length) {
+      const { error: insErr } = await supabase.from('ukweli_learn').upsert(inserts, { onConflict: 'ext_id', ignoreDuplicates: true })
+      if (insErr) failed.push(insErr.message); else queued += inserts.length
+    }
+  }
+  if (queued) await sendLearnDigest(`Kiswahili and Sheng versions of ${Math.round(queued / 2)} Learn video(s) already live in English are waiting for review.`)
+  return json({ ok: failed.length === 0 || queued > 0, mode: 'translate_existing', videos: todo.length, drafts_queued: queued, failed }, 200)
+}
+
+async function sendLearnDigest(line: string, titles: string[] = []) {
+  if (!RESEND_KEY || !ALERT_TO) return
+  const esc = (x: string) => (x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px">
+    <div style="background:#00826F;padding:16px 22px;border-radius:12px 12px 0 0"><p style="margin:0;color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em">UKWELI LEARN · VIDEOS TO REVIEW</p></div>
+    <div style="background:#fff;border:1px solid #e4e4e7;border-top:none;border-radius:0 0 12px 12px;padding:22px;font-size:14px;line-height:1.6;color:#18181b">
+      <p>${esc(line)}</p>${titles.length ? `<ul style="padding-left:18px">${titles.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <p><a href="${ADMIN_URL}" style="color:#00826F;font-weight:700">Open the admin app</a> → Learn desk → “Waiting for review”. Watch the video and check the Sheng before approving.</p>
+    </div></div>`
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: ALERT_FROM, to: [ALERT_TO], subject: 'Ukweli Learn: videos waiting for review', html }),
+    })
+  } catch (e) { console.error('imara-scanner digest:', String(e)) }
+}
+
 Deno.serve(async (req: Request) => {
   try {
     // POST {"source":"api"} skips RSS, to check the YouTube key works.
     const body = await req.json().catch(() => ({}))
     const forceApi = body?.source === 'api'
+    if (body?.mode === 'translate_existing') return await translateExisting()
     const errors: string[] = []
     let source = 'rss'
     let videos = forceApi ? null : await fromRSS(errors)
@@ -187,6 +271,7 @@ Deno.serve(async (req: Request) => {
     const fresh = candidates.filter(v => !knownSet.has(`imara-${v.id}`)).slice(0, MAX_NEW_PER_RUN)
 
     let queued = 0, skipped = 0
+    const queuedTitles: string[] = []
     for (const v of fresh) {
       const ext = `imara-${v.id}`
       const ai = await enrich(v)
@@ -216,8 +301,9 @@ Deno.serve(async (req: Request) => {
       }
       const { error } = await supabase.from('ukweli_learn').upsert(rows, { onConflict: 'ext_id', ignoreDuplicates: true })
       if (error) return json({ ok: false, error: error.message }, 200)
-      if (rows[0].auto_status === 'pending') queued++
+      if (rows[0].auto_status === 'pending') { queued++; queuedTitles.push(rows[0].title) }
     }
+    if (queued) await sendLearnDigest(`${queued} new Imara TV video(s) are waiting for review, each in English, Kiswahili and Sheng.`, queuedTitles)
     return json({ ok: true, source, seen: videos.length, candidates: candidates.length, new: fresh.length, queued_for_review: queued, skipped_not_srhr: skipped, retried: errors }, 200)
   } catch (e) {
     return json({ ok: false, error: String((e as any)?.message || e) }, 200)
