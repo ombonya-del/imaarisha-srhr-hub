@@ -98,11 +98,18 @@ const THEME_CSS = `
 
 // Saved choice wins; otherwise follow the phone's own light/dark setting.
 const PALETTES = [
-  { id:'evergreen', bg:'#0A2620', pri:'#3FE0A0' },
-  { id:'ink',       bg:'#0E1016', pri:'#D4537E' },
-  { id:'aubergine', bg:'#171020', pri:'#DE7350' },
-  { id:'slate',     bg:'#14161C', pri:'#CE6F84' },
+  { id:'evergreen', bg:'#0A2620', pri:'#3FE0A0', name:'Classic' },
+  { id:'ink',       bg:'#0E1016', pri:'#D4537E', name:'Ink & Berry' },
+  { id:'aubergine', bg:'#171020', pri:'#DE7350', name:'Aubergine & Ember' },
+  { id:'slate',     bg:'#14161C', pri:'#CE6F84', name:'Slate & Dusty Rose' },
 ]
+const LANG_NAMES = { en:'English', sw:'Kiswahili', sheng:'Sheng' }
+
+// Small chevron for the header's dropdown buttons (points up while open).
+function Caret({ open }) {
+  return <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition:'transform .15s ease' }}><path d="M6 9l6 6 6-6"/></svg>
+}
 function usePalette() {
   const saved = () => { try { return localStorage.getItem('ukweli_palette') } catch { return null } }
   const [palette, setPaletteState] = useState(() => saved() || 'evergreen')
@@ -206,11 +213,19 @@ export default function App() {
   const [theme, toggleTheme] = useTheme()
   const [palette, setPalette] = usePalette()
   const [fbOpen, setFbOpen] = useState(false)
+  // Mobile header dropdowns (Dec 2026, option D): 'pal' | 'lang' | null
+  const [menu, setMenu] = useState(null)
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e) => { if (e.key === 'Escape') setMenu(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
   const [fbSent, setFbSent] = useState(false)
   // Tab + open item live in the URL hash so the reader keeps their place.
   const [route, go] = useHashRoute()
   const tab = route.tab
-  const setTab = (id) => { go(id); window.scrollTo(0, 0) }
+  const setTab = (id) => { setMenu(null); go(id); window.scrollTo(0, 0) }
   const itemProps = { item: route.item, setItem: (it) => go(tab, it, { replace: true }) }
 
   // Anonymous usage analytics (see lib/track.js): a 'view' when the tab changes,
@@ -263,22 +278,14 @@ export default function App() {
         .uk-pulse-teal { animation: uk-pulse-teal 1.8s infinite; }
         @media (prefers-reduced-motion: reduce) { .uk-pulse, .uk-pulse-teal { animation: none } }
         .uk-navlink { transition: color .15s ease, border-color .15s ease; }
-        /* small phones: tighten the header so the theme button fits beside the wordmark */
-        @media (max-width: 400px) {
-          .uk-word { font-size: 16px !important; }
-          .uk-logo { height: 24px !important; width: auto; }
-          .uk-langs button { padding: 2px 5px !important; font-size: 8.5px !important; }
-          .uk-dot { width: 11px !important; height: 11px !important; }
-          .uk-themebtn, .uk-exit { width: 24px !important; height: 24px !important; }
-          .uk-hdr-r { gap: 3px !important; }
-          .uk-palrow { gap: 3px !important; }
+        /* small phones: the one-row header (logo, name, colour ▾, language ▾, light/dark, exit) */
+        @media (max-width: 380px) {
+          .uk-word { font-size: 18px !important; }
+          .uk-logo { height: 30px !important; width: auto; }
+          .uk-sub { font-size: 8px !important; letter-spacing: .12em !important; }
         }
-        @media (max-width: 352px) {
+        @media (max-width: 340px) {
           .uk-logo { display: none !important; }
-          .uk-word { font-size: 15px !important; }
-          .uk-dot { width: 10px !important; height: 10px !important; }
-          .uk-langs button { padding: 2px 4px !important; font-size: 8px !important; }
-          .uk-themebtn, .uk-exit { width: 22px !important; height: 22px !important; }
         }
       `}</style>
 
@@ -289,19 +296,19 @@ export default function App() {
       {/* Top bar */}
       <header style={{ position:'sticky', top:3, zIndex:10, background:HDR.bg,
         borderBottom:`1px solid ${HDR.line}` }}>
-        <div style={{ maxWidth:maxW, margin:'0 auto', padding: isDesktop?'12px 16px':'10px 12px',
+        <div style={{ maxWidth:maxW, margin:'0 auto', padding: isDesktop?'12px 16px':'8px 4px 8px 12px', position:'relative',
           display:'flex', alignItems:'center', justifyContent:'space-between', gap: isDesktop?12:8 }}>
           <div style={{ display:'flex', alignItems:'center', gap: isDesktop?11:8, minWidth:0, flexShrink: isDesktop?0:1 }}>
-            <img className="uk-logo" src="/logo-mark.png" alt="Imaarisha" height={isDesktop?36:26}
+            <img className="uk-logo" src="/logo-mark.png" alt="Imaarisha" height={isDesktop?36:34}
               style={{ display:'block', flexShrink:0, filter:'drop-shadow(0 2px 8px rgba(0,0,0,0.35))' }}/>
             <div style={{ display:'flex', flexDirection:'column', lineHeight:1, minWidth:0 }}>
-              <span className="uk-word" style={{ fontFamily:Y.disp, fontSize: isDesktop?21:17, fontWeight:600, letterSpacing:'-.02em', color:HDR.txt,
+              <span className="uk-word" style={{ fontFamily:Y.disp, fontSize: isDesktop?21:21, fontWeight: isDesktop?600:700, letterSpacing:'-.02em', color:HDR.txt,
                 display:'inline-flex', alignItems:'flex-start', whiteSpace:'nowrap' }}>
                 Ukweli<span style={{ color:Y.green }}>SRHR</span>
-                <Bolt size={isDesktop?11:9} color={Y.gold}/>
+                <Bolt size={isDesktop?11:10} color={Y.gold}/>
               </span>
-              <span style={{ fontFamily:Y.sans, fontSize: isDesktop?9.5:7.5, fontWeight:700,
-                letterSpacing: isDesktop?'.26em':'.12em', whiteSpace:'nowrap',
+              <span className="uk-sub" style={{ fontFamily:Y.sans, fontSize: isDesktop?9.5:9, fontWeight: isDesktop?700:800,
+                letterSpacing: isDesktop?'.26em':'.18em', whiteSpace:'nowrap',
                 textTransform:'uppercase', color:'#FFFFFF', marginTop:5 }}>{tr('brand_sub')}</span>
             </div>
           </div>
@@ -324,6 +331,7 @@ export default function App() {
             </nav>
           )}
 
+          {isDesktop && (
           <div className="uk-hdr-r" style={{ display:'flex', alignItems:'center', gap: isDesktop?8:4, flexShrink:0 }}>
             <div className="uk-palrow" role="group" aria-label={tr('theme_pick') || 'Choose colour theme'}
               style={{ display:'flex', alignItems:'center', gap: isDesktop?6:4, marginRight:2 }}>
@@ -362,6 +370,64 @@ export default function App() {
               ✕
             </button>
           </div>
+          )}
+          {!isDesktop && (() => {
+            const pl = PALETTES.find(p => p.id === palette) || PALETTES[0]
+            const chip = (open) => ({ height:44, padding:'0 8px', borderRadius:22, cursor:'pointer', display:'inline-flex', alignItems:'center',
+              justifyContent:'center', gap:4, flexShrink:0, background:HDR.tint, color:HDR.txt, border:`1px solid ${open ? HDR.txt : HDR.line}` })
+            const panel = (right, width) => ({ position:'absolute', top:'calc(100% - 4px)', right, width, zIndex:2, background:HDR.bg,
+              border:`1px solid ${HDR.line}`, borderRadius:16, padding:6, display:'flex', flexDirection:'column', gap:2, boxShadow:'0 16px 32px rgba(0,0,0,.45)' })
+            const item = (on) => ({ height:44, width:'100%', border:'none', borderRadius:10, cursor:'pointer', display:'flex', alignItems:'center', gap:10,
+              padding:'0 10px', fontFamily:Y.sans, fontSize:14, fontWeight:700, textAlign:'left', color:HDR.txt, background: on ? 'rgba(255,255,255,.10)' : 'transparent' })
+            const tick = (on) => <span aria-hidden="true" style={{ color:'#3FE0A0', opacity: on ? 1 : 0 }}>✓</span>
+            return (
+              <div style={{ display:'flex', alignItems:'center', gap:2, flexShrink:0 }}>
+                <button onClick={()=>setMenu(m => m === 'pal' ? null : 'pal')} className="uk-press" aria-haspopup="menu" aria-expanded={menu === 'pal'}
+                  aria-label={tr('theme_pick') || 'Choose colour theme'} style={{ ...chip(menu === 'pal'), minWidth:46 }}>
+                  <span style={{ width:16, height:16, borderRadius:'50%', background:pl.pri }}/><Caret open={menu === 'pal'}/>
+                </button>
+                <button onClick={()=>setMenu(m => m === 'lang' ? null : 'lang')} className="uk-press" aria-haspopup="menu" aria-expanded={menu === 'lang'}
+                  aria-label={`Language: ${LANG_NAMES[lang] || lang}`} style={{ ...chip(menu === 'lang'), minWidth:50 }}>
+                  <span style={{ fontFamily:Y.sans, fontSize:11.5, fontWeight:800 }}>{(LANGS.find(l => l[0] === lang) || LANGS[0])[1]}</span><Caret open={menu === 'lang'}/>
+                </button>
+                <button onClick={toggleTheme} className="uk-press"
+                  aria-label={tr(theme === 'light' ? 'theme_to_dark' : 'theme_to_light')} title={tr(theme === 'light' ? 'theme_to_dark' : 'theme_to_light')}
+                  style={{ width:44, height:44, borderRadius:'50%', border:`1px solid ${HDR.line}`, background:HDR.tint, color:HDR.txt, cursor:'pointer',
+                    display:'inline-flex', alignItems:'center', justifyContent:'center', padding:0, flexShrink:0 }}>
+                  <ThemeIcon theme={theme} size={18}/>
+                </button>
+                <button onClick={quickExit} title={tr('exit_leave') || 'Leave this site instantly'} aria-label={tr('exit_leave') || 'Leave this site instantly'} className="uk-press"
+                  style={{ width:44, height:44, border:'none', background:'transparent', padding:0, cursor:'pointer', flexShrink:0,
+                    display:'inline-flex', alignItems:'center', justifyContent:'center' }}>
+                  <span style={{ width:34, height:34, borderRadius:'50%', border:`1.5px solid ${Y.coral}`, color:Y.coral, display:'inline-flex',
+                    alignItems:'center', justifyContent:'center', fontFamily:Y.disp, fontSize:15, fontWeight:700, lineHeight:1 }}>✕</span>
+                </button>
+                {menu && <button aria-label="Close menu" onClick={()=>setMenu(null)}
+                  style={{ position:'fixed', inset:0, zIndex:1, border:'none', padding:0, background:'rgba(0,0,0,.3)', cursor:'default' }}/>}
+                {menu === 'pal' && (
+                  <div role="menu" aria-label={tr('theme_pick') || 'Choose colour theme'} style={panel(140, 220)}>
+                    {PALETTES.map(p => (
+                      <button key={p.id} role="menuitemradio" aria-checked={palette === p.id} style={item(palette === p.id)}
+                        onClick={()=>{ setPalette(p.id); setMenu(null) }}>
+                        <span style={{ width:20, height:20, borderRadius:'50%', background:p.pri, flexShrink:0 }}/>
+                        <span style={{ flex:1 }}>{p.name}</span>{tick(palette === p.id)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {menu === 'lang' && (
+                  <div role="menu" aria-label="Language" style={panel(92, 180)}>
+                    {LANGS.map(([code]) => (
+                      <button key={code} role="menuitemradio" aria-checked={lang === code} style={item(lang === code)}
+                        onClick={()=>{ setLang(code); setMenu(null) }}>
+                        <span style={{ flex:1 }}>{LANG_NAMES[code] || code}</span>{tick(lang === code)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
         </div>
       </header>
 
