@@ -332,6 +332,68 @@ function RadarCurate() {
 }
 
 
+
+// ── Auto-feed review queue (Dec 2026) ─────────────────────────────────────────
+// The ukweli-feed function drafts myth cards and Catch the Latest entries from the
+// Radar, in EN/SW/Sheng, saved hidden with auto_status='pending'. Nothing reaches
+// young people until an admin approves the whole group here.
+const LANG_NAME = { en:'English', sw:'Kiswahili', sheng:'Sheng' }
+function AutoDrafts({ rows, table, fields, onEdit, reload, approvePatch }) {
+  const [busy, setBusy] = useState(null)
+  const groups = {}
+  rows.forEach(r => { (groups[r.group_key] = groups[r.group_key] || []).push(r) })
+  const keys = Object.keys(groups)
+  if (!keys.length) return null
+  const order = { en:0, sw:1, sheng:2 }
+  const act = async (gk, approve) => {
+    setBusy(gk)
+    const q = approve
+      ? sb.from(table).update({ active:true, auto_status:'approved', ...(approvePatch ? approvePatch() : {}) }).eq('group_key', gk)
+      : sb.from(table).delete().eq('group_key', gk)
+    const { error } = await q
+    setBusy(null)
+    if (error) toast(error.message, 'red')
+    else { toast(approve ? '✓ Approved — now live in all three languages' : 'Draft rejected', approve ? 'green' : 'gold'); reload() }
+  }
+  return (
+    <div style={{ marginBottom:18 }}>
+      <SectionLabel color={C.lilac}>✨ Waiting for review ({keys.length})</SectionLabel>
+      <p style={{ fontFamily:C.sans, fontSize:11.5, color:C.mut, margin:'0 0 10px', lineHeight:1.6 }}>
+        Drafted automatically from the Radar. Check every fact against the sources and have someone read the Sheng before approving.
+        Approving puts all three languages live; Edit fixes one language at a time.
+      </p>
+      {keys.map(gk => {
+        const list = groups[gk].sort((a, b) => (order[a.language] ?? 9) - (order[b.language] ?? 9))
+        const head = list[0]
+        const srcs = Array.isArray(head.auto_source) ? head.auto_source : []
+        return (
+          <div key={gk} style={{ background:C.card, border:`1px solid ${C.lilac}`, borderRadius:12, padding:12, marginBottom:10 }}>
+            {head.auto_note && <p style={{ fontFamily:C.sans, fontSize:11.5, color:C.lilac, margin:'0 0 8px', lineHeight:1.5 }}>{head.auto_note}</p>}
+            {list.map(r => (
+              <details key={r.id} open={r.language === 'en'} style={{ marginBottom:6 }}>
+                <summary style={{ fontFamily:C.sans, fontSize:12, fontWeight:800, color:C.txt, cursor:'pointer' }}>
+                  {LANG_NAME[r.language] || r.language} <Btn small ghost color={C.gold} onClick={(e)=>{ e.preventDefault(); onEdit(r) }}>Edit</Btn>
+                </summary>
+                {fields.map(([k, label]) => r[k] ? (
+                  <p key={k} style={{ fontFamily:C.sans, fontSize:12.5, color:C.txt, margin:'6px 0 0', lineHeight:1.55, overflowWrap:'anywhere' }}>
+                    <span style={{ color:C.mut, fontWeight:700 }}>{label}: </span>{r[k]}
+                  </p>) : null)}
+              </details>
+            ))}
+            {srcs.length > 0 && <div style={{ fontFamily:C.sans, fontSize:11, color:C.mut, margin:'8px 0', lineHeight:1.6 }}>
+              {srcs.map((s, i) => <div key={i}>{s.evidence ? '📚 ' : '📡 '}<a href={s.url} target="_blank" rel="noreferrer" style={{ color:C.sky }}>{s.title || s.url}</a></div>)}
+            </div>}
+            <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+              <Btn small color={C.mint} disabled={busy===gk} onClick={()=>act(gk, true)}>✓ Approve & publish</Btn>
+              <Btn small ghost color={C.coral} disabled={busy===gk} onClick={()=>act(gk, false)}>Reject</Btn>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 // ── ⚡ Myths authoring desk — CRUD the ukweli_cards the youth app shows, with media ─
 const MYTH_LANGS = [['en','English'],['sw','Kiswahili'],['sheng','Sheng']]
 const EMPTY_MYTH = { claim:'', why_it_feels_true:'', truth:'', what_to_do:'', language:'en', sort_order:0, active:true, media_url:null, media_type:null }
@@ -385,7 +447,10 @@ function MythsDesk() {
   const reset = () => { setEditId(null); setForm(EMPTY_MYTH) }
   const del = async (id) => { const { error } = await sb.from('ukweli_cards').delete().eq('id', id); if (error) toast(error.message, 'red'); else { toast('Deleted', 'gold'); if (editId===id) reset(); load() } }
 
-  const shown = cards.filter(c => c.language === lang)
+  const pendingCards = cards.filter(c => c.auto_status === 'pending')
+  const shown = cards.filter(c => c.language === lang && c.auto_status !== 'pending')
+  // Approved drafts go to the top of the Myths tab.
+  const topOrder = () => ({ sort_order: Math.min(0, ...cards.filter(c => c.active).map(c => Number(c.sort_order) || 0)) - 1 })
 
   return (
     <div>
@@ -393,6 +458,9 @@ function MythsDesk() {
       <p style={{ fontFamily:C.sans, fontSize:12.5, color:C.mut, lineHeight:1.6, margin:'0 0 14px' }}>
         These are the cards young people tap in the Ukweli “Myths” tab. Add an image, video or file to make them land.
       </p>
+
+      <AutoDrafts rows={pendingCards} table="ukweli_cards" reload={load} approvePatch={topOrder} onEdit={editCard}
+        fields={[['claim','Myth'],['why_it_feels_true','Why it feels true'],['truth','Truth'],['what_to_do','What to do']]}/>
 
       <div style={{ background:C.card, border:`1px solid ${editId?C.gold:C.line}`, borderRadius:12, padding:14, marginBottom:18 }}>
         <input value={form.claim} onChange={e=>setForm({ ...form, claim:e.target.value })} placeholder="The myth, in people's words *" style={inputStyle}/>
@@ -992,7 +1060,7 @@ function LatestDesk() {
   const toggle = async (r, k) => { await sb.from('ukweli_updates').update({ [k]: !r[k] }).eq('id', r.id); load() }
 
   const groups = {}
-  rows.forEach(r => { (groups[r.group_key] = groups[r.group_key] || []).push(r) })
+  rows.filter(r => r.auto_status !== 'pending').forEach(r => { (groups[r.group_key] = groups[r.group_key] || []).push(r) })
   const lab = { fontFamily:C.sans, fontSize:11, fontWeight:800, color:C.mut, display:'block', margin:'6px 0 3px' }
 
   return (
@@ -1002,6 +1070,9 @@ function LatestDesk() {
         where it stands now. Be precise on law — never say something is “legal now” unless it is — and add helplines for sensitive topics.
         Drafts save automatically on this device.
       </p>
+
+      <AutoDrafts rows={rows.filter(r => r.auto_status === 'pending')} table="ukweli_updates" reload={load} onEdit={edit}
+        fields={[['title','Title'],['date_label','Date'],['what_happened','What happened'],['what_it_means','What it means'],['status_note','Where it stands'],['care_note','Care note']]}/>
 
       <div id="work-latest-form" style={{ background:C.card, border:`1px solid ${C.gold}`, borderRadius:12, padding:14, marginBottom:18 }}>
         <SectionLabel color={C.gold}>{editId ? '✎ Editing update' : '＋ New update'}{form.group_key && !editId ? ' (translation)' : ''}</SectionLabel>

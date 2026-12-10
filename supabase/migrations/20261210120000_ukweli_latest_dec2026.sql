@@ -1,0 +1,65 @@
+-- Catch the Latest: two December 2026 developments (EN / SW / Sheng).
+-- Safe to re-run: existing (group_key, language) rows are left alone.
+-- NOTE: confirm the Marie Stopes judgment year (3 Dec 2026) before relying on it.
+
+insert into public.ukweli_updates
+  (group_key, language, kind, title, happened_on, date_label, what_happened, what_it_means, status_note, care_note, sources, pinned)
+values
+-- 1. Sexual offences can't be settled out of court ─────────────────────────────
+('sexual-offences-no-settlement-2026', 'en', 'law',
+ 'Sexual offences can no longer be "settled" outside court',
+ '2026-11-26', '26 November 2026',
+ 'President Ruto signed the Sexual Offences (Amendment) Act, 2025, sponsored by Garissa Woman Rep Udgoon Siyad Kuno. Rape, defilement and other sexual offences must now go through the courts. Any deal made through elders, maslaha, kangaroo courts or a family agreement is void. Cases must be heard day to day and finished within six months of the plea, and a case cannot be dropped just because the families "agreed".',
+ 'If you have been sexually assaulted, nobody can legally settle it for you with money, cows or an apology between families. That includes your family, the other person''s family, a chief or an elder. Anyone pressuring you to withdraw is breaking the law. You can report to the police or go straight to a health facility. You do not have to choose between justice and keeping the peace at home.',
+ 'Signed into law, November 2026. Check: whether courts are meeting the six-month deadline.',
+ 'If you have been hurt, call the GBV line 1195 or Childline 116, both free. Go to a clinic within 72 hours if you can, for PEP and emergency contraception.',
+ '[{"label":"Capital FM — Ruto signs law outlawing traditional settlements of sexual offences","url":"https://capitalfm.africa/president-ruto-signs-law-outlawing-traditional-settlements-of-sexual-offences/"}]',
+ true),
+('sexual-offences-no-settlement-2026', 'sw', 'law',
+ 'Makosa ya ngono hayawezi tena "kumalizwa" nje ya mahakama',
+ '2026-11-26', '26 Novemba 2026',
+ 'Rais Ruto ametia saini Sheria ya Makosa ya Ngono (Marekebisho) ya 2025, iliyowasilishwa na Mbunge Mwakilishi wa Wanawake wa Garissa, Udgoon Siyad Kuno. Ubakaji, unajisi na makosa mengine ya ngono sasa lazima yashughulikiwe mahakamani. Makubaliano yoyote kupitia wazee, maslaha, mahakama za "kangaroo" au familia ni batili. Kesi lazima zisikilizwe kila siku na kukamilika ndani ya miezi sita tangu mshtakiwa ajibu mashtaka, na kesi haiwezi kuondolewa kwa sababu tu familia "zimeelewana".',
+ 'Ukidhulumiwa kingono, hakuna anayeruhusiwa kisheria kulimaliza jambo hilo kwa pesa, ng''ombe au kuombana msamaha kati ya familia — iwe ni familia yako, familia ya mhusika, chifu au wazee. Anayekushinikiza uondoe kesi anavunja sheria. Unaweza kuripoti polisi au kwenda moja kwa moja hospitalini.',
+ 'Imekuwa sheria, Novemba 2026.',
+ 'Ukidhulumiwa, piga 1195 (ukatili wa kijinsia) au Childline 116, bila malipo. Fika kliniki ndani ya saa 72 ikiwezekana, kwa PEP na uzazi wa mpango wa dharura.',
+ '[{"label":"Capital FM","url":"https://capitalfm.africa/president-ruto-signs-law-outlawing-traditional-settlements-of-sexual-offences/"}]',
+ true),
+('sexual-offences-no-settlement-2026', 'sheng', 'law',
+ 'Ma-case za sexual offence haziwezi kuisha nje ya court tena',
+ '2026-11-26', '26 Nov 2026',
+ 'Ruto amesign sheria mpya: rape, defilement na sexual offences zingine lazima ziende court. Deal ya wazee, maslaha ama familia kuongea na kumaliza, sasa haina maana kisheria. Case lazima iskizwe daily na iishe ndani ya miezi sita.',
+ 'Kama umedhulumiwa, hakuna mtu — iwe ni fam yako, fam yake, chief ama wazee — anaweza kumaliza hiyo story na doh ama sorry. Mtu akikupressure uwithdraw case, ako kwa makosa. Unaweza report kwa cops ama uende hosi direct.',
+ 'Ni sheria tayari, Nov 2026.',
+ 'Piga 1195 ama Childline 116, ni free. Fika clinic ndani ya masaa 72 for PEP na E-pill.',
+ '[{"label":"Capital FM","url":"https://capitalfm.africa/president-ruto-signs-law-outlawing-traditional-settlements-of-sexual-offences/"}]',
+ true),
+
+-- 2. Marie Stopes petition dismissed ─────────────────────────────────────────
+('marie-stopes-ruling-dec-2026', 'en', 'ruling',
+ 'High Court throws out bid to shut down Marie Stopes services',
+ '2026-12-03', '3 December 2026',
+ 'Justice Chacha Mwita dismissed a petition by Ann Kioko, the Kenya Christian Professionals Forum and others, who wanted Marie Stopes Kenya permanently barred from abortion-related services and its licence revoked. The court found they had proved no breach of the Constitution. It noted that an earlier High Court ruling had already found the 2018 restrictions on Marie Stopes unlawful, and that the Health Act and the national reproductive health policy already cover the concerns raised.',
+ 'Marie Stopes clinics stay open and can keep offering the services the law allows: family planning, post-abortion care, and safe abortion where a trained health worker finds the mother''s life or health is at risk, or in an emergency. Post-abortion care is your right at any facility, with no judgement and no police.',
+ 'High Court judgment, December 2026. It can be appealed, and we will update this if it is.',
+ 'Bleeding heavily, in pain or feverish after a pregnancy ends? Go to a health facility now. Treatment is your right.',
+ '[{"label":"Nation — Court dismisses bid to shut down Marie Stopes clinics","url":"https://nation.africa/kenya/news/court-dismisses-bid-to-shut-down-maries-stopes-clinics-abortion-services-11242036"}]',
+ false),
+('marie-stopes-ruling-dec-2026', 'sw', 'ruling',
+ 'Mahakama Kuu yatupilia mbali ombi la kufunga huduma za Marie Stopes',
+ '2026-12-03', '3 Desemba 2026',
+ 'Jaji Chacha Mwita alitupilia mbali ombi la Ann Kioko, Kenya Christian Professionals Forum na wengine, waliotaka Marie Stopes Kenya izuiwe kabisa kutoa huduma zinazohusiana na uavyaji mimba na leseni yake ifutwe. Mahakama ilisema hawakuthibitisha ukiukaji wowote wa Katiba, na ikabainisha kwamba uamuzi wa awali wa Mahakama Kuu ulikuwa tayari umeamua vikwazo vya 2018 dhidi ya Marie Stopes ni kinyume cha sheria.',
+ 'Kliniki za Marie Stopes zinaendelea kufanya kazi na kutoa huduma zinazoruhusiwa na sheria: uzazi wa mpango, huduma baada ya kuharibika kwa mimba, na uavyaji salama pale mhudumu wa afya aliyefunzwa anapoona maisha au afya ya mama iko hatarini, au katika dharura. Huduma baada ya kuharibika kwa mimba ni haki yako katika kituo chochote.',
+ 'Uamuzi wa Mahakama Kuu, Desemba 2026. Unaweza kukatiwa rufaa.',
+ 'Unavuja damu nyingi, una maumivu au homa baada ya mimba kuharibika? Nenda kituo cha afya sasa.',
+ '[{"label":"Nation","url":"https://nation.africa/kenya/news/court-dismisses-bid-to-shut-down-maries-stopes-clinics-abortion-services-11242036"}]',
+ false),
+('marie-stopes-ruling-dec-2026', 'sheng', 'ruling',
+ 'Court imekataa kufunga Marie Stopes',
+ '2026-12-03', '3 Dec 2026',
+ 'Jaji Mwita amerusha case ya watu walitaka Marie Stopes ifungwe na license yao itolewe. Court imesema hawakuprove kitu, na hizo bans za 2018 zilishaamuliwa ni illegal.',
+ 'Marie Stopes bado iko open: FP, post-abortion care, na safe abortion pale daktari ameona maisha ama health yako iko risk. Post-abortion care ni haki yako kwa hosi yoyote, bila judgement.',
+ 'Uamuzi wa High Court, Dec 2026. Inaweza kuappealiwa.',
+ 'Unableed sana, una pain ama fever baada ya pregnancy kuisha? Enda hosi saa hii.',
+ '[{"label":"Nation","url":"https://nation.africa/kenya/news/court-dismisses-bid-to-shut-down-maries-stopes-clinics-abortion-services-11242036"}]',
+ false)
+on conflict (group_key, language) do nothing;
