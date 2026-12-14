@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-14T10:40:00Z",
+  "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-14 ~13:34 EAT (scheduled DAILY 13:30 EAT). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+  "target_table": "public.radar_items",
+  "folder_note": "Sweep captured 62 renderable posts in the ImaarishaSRHR folder. Virtualized list: an initial large-step descent under-rendered (settled at 30 with big height jumps), so finer top-to-bottom passes (~340-360px steps, short pauses) were run and both settled firmly at 62 — spinner gone, scrollHeight settled ~30303, bottom reached, and the final confirming pass added zero. Live dedupe via the public anon key: platform=eq.x returns 46 live X items in radar_items (4043 rows total across all platforms; the X set was isolated with platform=eq.x). Prior pending_supplement files (scripts/ + outbox/) contribute 60 distinct status ids. Union of live X + prior = 62 known status ids. Of the 62 captured ids, 60 are already known. Exactly 2 net-new ids present in neither the live radar X set nor any prior pending file: 2128452696969445788 and 2129936548275823095 (both @AfricaCHSGJ). Both are on-theme, positive/informational institutional SRHR advocacy posts about the 'What I Wish I Knew' abortion-care publication — neither is sensitive, neither is disinfo — so both are auto-insert candidates. Zero held. Zero ukweli candidates. Zero new skips.",
+  "candidates": [
+    {
+      "source_name": "@AfricaCHSGJ",
+      "title": "Africa Centre for Health Systems & Gender Justice launches 'What I Wish I Knew' — ten reflections from Kenyan healthcare professionals on abortion care",
+      "snippet": "What I Wish I Knew | Official Book Launch. On 27 November 2026, we launched ten powerful reflections from Kenyan healthcare professionals, confronting the realities of abortion care and opening conversations on ethics, dignity and health systems accountability. #INARE",
+      "url": "https://x.com/AfricaCHSGJ/status/2128452696969445788",
+      "platform": "x",
+      "published_at": "2026-12-03T11:34:02Z",
+      "srhr_relevance": 9,
+      "harm_score": 0,
+      "sentiment": "positive",
+      "typology": "none",
+      "is_disinfo": false,
+      "languages": [
+        "en"
+      ],
+      "review_note": "Positive, on-theme SRHR advocacy from an established health/gender-justice institution (Africa Centre for Health Systems & Gender Justice). Announces the launch of 'What I Wish I Knew', a publication of reflections from Kenyan healthcare professionals on abortion care, ethics, dignity and health-systems accountability — directly relevant to Kenya SRHR and a counter-narrative to anti-SRHR disinformation. Not disinfo (is_disinfo=false, typology=none). srhr_relevance=9 (abortion care + health-systems dimension); harm_score=0 (accurate, constructive); sentiment=positive. Published date from snowflake id (2026-12-03T11:34:02Z) and confirmed on the status page ('2:34 PM · Dec 3, 2026' EAT). Not sensitive: institutional post, no minors, no identifiable victim, no unproven allegation against a named person. Auto-insert candidate."
+    },
+    {
+      "source_name": "@AfricaCHSGJ",
+      "title": "Africa Centre for Health Systems & Gender Justice: The Standard features 'What I Wish I Knew' on how fear and stigma shape abortion care in Kenya",
+      "snippet": "The Standard features our publication, What I Wish I Knew, highlighting how fear, stigma and legal uncertainty shape abortion care in Kenya. (The Standard: 'How fear and stigma push Kenyan women into unsafe abortion trap'.) #INARE #AbortionCare",
+      "url": "https://x.com/AfricaCHSGJ/status/2129936548275823095",
+      "platform": "x",
+      "published_at": "2026-12-07T13:50:20Z",
+      "srhr_relevance": 9,
+      "harm_score": 0,
+      "sentiment": "negative",
+      "typology": "none",
+      "is_disinfo": false,
+      "languages": [
+        "en"
+      ],
+      "review_note": "On-theme SRHR advocacy from Africa Centre for Health Systems & Gender Justice, sharing a Standard Media feature of its 'What I Wish I Knew' publication on how fear, stigma and legal uncertainty push Kenyan women toward unsafe abortion. Accurate, pro-access framing of a real public-health problem; not disinfo (is_disinfo=false, typology=none). sentiment=negative because the item describes a harmful dynamic (fear/stigma → unsafe abortion), but harm_score=0 (accurate, not misleading) and srhr_relevance=9. Published date from snowflake id (2026-12-07T13:50:20Z) and confirmed on the status page ('4:50 PM · Dec 7, 2026' EAT). Not sensitive: institutional post referencing published journalism, no minors, no identifiable victim, no unproven allegation against a named person. Auto-insert candidate."
+    }
+  ],
+  "ukweli_candidates": [],
+  "skipped_new_this_run": []
+}
