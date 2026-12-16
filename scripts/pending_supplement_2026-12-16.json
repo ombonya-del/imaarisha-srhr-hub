@@ -1,0 +1,27 @@
+{
+ "generated_at": "2026-12-16T13:36:00Z",
+ "source": "ImaarishaSRHR X bookmark folder (@vombonya) — daily sweep, fired 2026-12-16 10:34 UTC (13:34 EAT; scheduled DAILY 13:30 EAT). Browser 1 of 4 connected Chrome profiles was the one logged in as @vombonya.",
+ "target_table": "public.radar_items",
+ "folder_note": "Sweep captured 61 renderable posts in the ImaarishaSRHR folder. Virtualized list: an initial large-step descent under-rendered (settled at only 32), so a full slow top-to-bottom descent (300-320px steps, ~0.6s pauses) was run; it settled firmly at 61 — spinner gone, scrollHeight settled ~30482, bottom reached, and the final confirming pass added zero. Live dedupe via the public anon key: platform=eq.x returns 48 live X items in radar_items. Prior pending_supplement files (scripts/ + scripts/outbox/, incl. the 2026-12-14 outbox file) contribute 64 distinct status ids. Of the 61 captured ids, 60 are already known (in the live X set or a prior pending file). Exactly 1 net-new id present in neither: 2132681087348605349 (@SophieOrenge). It is on-theme (Kenya age-of-consent / defilement sentencing debate, an SRHR-governance topic) but it involves a minor (a 17-year-old), so it is HELD as SENSITIVE for human approval rather than auto-inserted. Zero auto-insert candidates. 1 held. Zero ukweli candidates. Zero new skips.",
+ "candidates": [
+  {
+   "source_name": "@SophieOrenge",
+   "title": "Sophie Orenge amplifies Justice Said Juma Chitembwe questioning a 15-year jail term for a 19-year-old over a relationship with a 17-year-old (Kenya age-of-consent / defilement sentencing debate)",
+   "snippet": "\"How do you take a 19-year-old young man for 15 years in jail\" over a relationship with a 17-year-old? — Justice Said Juma Chitembwe. Good Morning.",
+   "url": "https://x.com/SophieOrenge/status/2132681087348605349",
+   "platform": "x",
+   "published_at": "2026-12-15T03:36:09Z",
+   "srhr_relevance": 6,
+   "harm_score": 2,
+   "sentiment": "neutral",
+   "typology": "none",
+   "is_disinfo": false,
+   "languages": [
+    "en"
+   ],
+   "review_note": "SENSITIVE: Involves a minor. The post quotes former Kenyan judge Justice Said Juma Chitembwe rhetorically questioning a 15-year defilement sentence imposed on a 19-year-old over a consensual relationship with a 17-year-old. It sits within Kenya's live age-of-consent / Sexual Offences Act sentencing debate (adolescent sexuality and consent), so it is SRHR-governance relevant and was curated into the ImaarishaSRHR folder. HELD (not auto-inserted) because the subject matter involves a minor (a 17-year-old). Not disinfo (is_disinfo=false, typology=none): it accurately reproduces a named public figure's stated view and makes no false health claim. srhr_relevance=6 (age-of-consent / adolescent-sexuality law, adjacent to core SRHR); harm_score=2 (contested framing that some read as minimising statutory protection, but it reflects a genuine judicial/legal debate rather than misinformation); sentiment=neutral (legal-debate commentary). No identifiable victim is named (both individuals are anonymous); the only named person is the judge, quoted making a public legal observation (not an unproven allegation against him). Full text read from the status page; published_at from the tweet snowflake id (2026-12-15T03:36:09Z), consistent with the status page's '6:36 AM EAT · Dec 15, 2026'. To insert this item, add \"approved\": true to this candidate in the file on GitHub and re-run the Insert bookmark supplement workflow."
+  }
+ ],
+ "ukweli_candidates": [],
+ "skipped_new_this_run": []
+}
